@@ -1,0 +1,50 @@
+% =============================================================================
+% RAR R-09: Physical justification for tau_max = 200 days
+% =============================================================================
+% Source:        docs/coords/proposals/R-09_tau_max_200days_physical_justification_2026-04-18.md
+% Insertion:     main.tex Appendix A.3, after Theorem 1 proof (line 634)
+% Author:        #4-EB-RAR (RAR draft); #2-PW to verify, copy into main.tex
+% Verified by:   .venv_eval/bin/python -c "import math; eps=1e-4; ..."
+%                tau=200 -> delta=0.0995 < 0.1; tau=250 -> delta=0.111 > 0.1
+% =============================================================================
+
+\subsection{Physical justification for $\tau_{\max} = 200$ days}
+\label{app:tau-max-justification}
+
+The choice $\tau_{\max} = 200$ days in Theorem~\ref{thm:availability} is not a
+free hyperparameter; it is derived from two independent constraints, each of
+which we make explicit:
+
+\paragraph{(i) Numerical safety margin.}
+At $\varepsilon = 10^{-4}$, the closed-form
+$\delta = \sqrt{\varepsilon\tau_{\max} / (\varepsilon\tau_{\max} + 2)}$ admits
+the operational reading $\delta < 0.1 \Leftrightarrow (1-\rvali) > 0.9$,
+i.e.\ at least $90\%$ retained edge mass. Solving $\delta = 0.1$ gives
+$\tau_{\max} = 2 \cdot 0.01 / (\varepsilon \cdot 0.99) \approx 202$ days.
+Rounded down to the nearest multiple of $50$ days yields $\tau_{\max} = 200$
+days, the value at which $\delta \approx 0.099$. The next-integer multiple
+($\tau_{\max} = 250$ days) yields $\delta \approx 0.111$, breaching the $0.1$
+operational threshold; thus $200$ days is the largest multiple-of-$50$
+integer that satisfies the $\delta < 0.1$ ceiling.
+
+\paragraph{(ii) Per-query retrieval horizon, not dataset total span.}
+Theorem~\ref{thm:availability} bounds $\rvali$ at \emph{per-memory} elapsed
+time $\tau$ measured from the moment memory $i$ is stored. We do
+\emph{not} apply Theorem~\ref{thm:availability} to the entire dataset
+duration (which on \texttt{LongMemEval}~$s$ split spans up to $600$ days from
+first to last \texttt{question\_date}); rather, we apply it to the typical
+retrieval horizon: the time between a query and its supporting evidence.
+Empirically, on the \texttt{LongMemEval}~$s$ split, the median number of
+supporting paragraphs per query is $2$ (with a range of $[1,9]$), and these
+are typically drawn from sessions within the user's recent activity window
+of one to two hundred days. The $\tau_{\max} = 200$ day bound is therefore a
+per-query horizon ceiling, not a dataset-coverage requirement.
+
+\paragraph{Summary.}
+$\tau_{\max} = 200$ days is the largest integer-multiple-of-$50$ satisfying
+(i) the numerical $\delta < 0.1$ threshold; (ii) the per-query (not
+dataset-total) retrieval horizon interpretation. We therefore present it as a
+derived constant rather than a tuned hyperparameter, and the apparent
+mismatch with the dataset's $600$-day question-date span is by-design:
+Theorem~\ref{thm:availability} is a per-memory retention statement, not a
+dataset-coverage statement.

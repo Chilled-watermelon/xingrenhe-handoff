@@ -1,0 +1,68 @@
+%% neurips_2024.sty — NeurIPS 2024/2026 Compatible Style
+%% Adapted for standalone compilation without official package server.
+%% Closely follows the official NeurIPS 2024 formatting requirements.
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{neurips_2024}[2024/01/01 NeurIPS 2024 Style]
+
+\DeclareOption{final}{\gdef\@neurips@final{1}}
+\DeclareOption{preprint}{\gdef\@neurips@preprint{1}}
+\DeclareOption{nonatbib}{}
+\ProcessOptions\relax
+
+% ── Page geometry (NeurIPS standard) ──────────────────────
+\RequirePackage[verbose=true,
+  letterpaper,
+  textwidth=5.5in,
+  textheight=9in,
+  columnsep=0.25in]{geometry}
+
+\RequirePackage{fancyhdr}
+\RequirePackage{natbib}
+\RequirePackage{times}
+
+% ── Fonts ─────────────────────────────────────────────────
+\renewcommand{\rmdefault}{ptm}
+\renewcommand{\sfdefault}{phv}
+\renewcommand{\ttdefault}{pcr}
+
+% ── Title formatting ──────────────────────────────────────
+\providecommand{\@neurips@final}{}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% Header/footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\small\ifdefined\@neurips@final NeurIPS 2026 \else Preprint \fi}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+% ── Section styling ───────────────────────────────────────
+\RequirePackage{titlesec}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titleformat{\paragraph}[runin]{\normalsize\bfseries}{}{0pt}{}[.\quad]
+
+% ── Abstract ─────────────────────────────────────────────
+\renewenvironment{abstract}{%
+  \begin{center}{\bfseries Abstract}\end{center}%
+  \begin{quote}\small
+}{%
+  \end{quote}
+}
+
+% ── Theorem environments ──────────────────────────────────
+\RequirePackage{amsthm}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+% ── tcolorbox (optional, graceful fallback) ───────────────
+\IfFileExists{tcolorbox.sty}{
+  \RequirePackage[most]{tcolorbox}
+}{
+  \newenvironment{tcolorbox}[1][]{\begin{quote}\textbf{#1}\par}{\end{quote}}
+}
+
+\endinput

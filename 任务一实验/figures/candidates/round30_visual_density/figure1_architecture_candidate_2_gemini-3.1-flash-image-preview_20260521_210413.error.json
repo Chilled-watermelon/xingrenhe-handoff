@@ -1,0 +1,11 @@
+{
+  "figure": "figure1_architecture",
+  "candidate": 2,
+  "model": "gemini-3.1-flash-image-preview",
+  "model_alias": "Nano Banana 2",
+  "prompt_path": "figures/prompts/figure1_architecture_prompt_v31_topconf_iterative.md",
+  "requested_image_size": "4K",
+  "requested_aspect_ratio": "16:9",
+  "elapsed_sec": 0.51,
+  "error": "HTTPError 403: {\"error\":{\"message\":\"预扣费额度失败, 用户剩余额度: 🍭0.000276, 需要预扣费额度: 🍭0.000606 (request id: 202605211304155389295218268d9d6SpUOQzHJ)\",\"type\":\"new_api_error\",\"param\":\"\",\"code\":\"insufficient_user_quota\"}}"
+}

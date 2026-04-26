@@ -1,0 +1,39 @@
+% Replace the existing §4.4 ablation table placeholder with this block.
+% Numbers are 1:1 from data/ablation/v1_llm/longmemeval_s_100k_gamma_8_hdmm_ablation_*_n100.json
+% (see docs/writers/path_3a_handoff/README.md §1).
+
+\begin{table}[t]
+\centering
+\caption{\hdmm{} module ablation on \texttt{LongMemEval} (postgt), $N=100$.
+We use the paper-default $\gamma=8.0$ and the LLM-judged $\mvali$
+(see \S\ref{sec:method-value} and Appendix~\ref{app:llm-judge-c}).
+Each row removes one mechanism; remaining components are unchanged.}
+\label{tab:ablation-longmem}
+\begin{tabular}{lcccc}
+\toprule
+Variant & R@2 & R@4 & $\Delta$R@2 & $\Delta$R@4 \\
+\midrule
+\hdmm{} (full) & \textbf{0.265} & \textbf{0.358} & --- & --- \\
+\quad w/o value $\mvali$ \footnotesize{($\mvali\!\equiv\!0$)}        & 0.236 & 0.304 & $-0.029$ & $-0.054$ \\
+\quad w/o time-aware retention \footnotesize{($\rvali\!\equiv\!1$)}  & 0.234 & 0.306 & $-0.031$ & $-0.051$ \\
+\quad w/o graph (flat retrieval)                                      & 0.234 & 0.306 & $-0.031$ & $-0.051$ \\
+\quad w/o revision                                                    & 0.265 & 0.356 & $-0.000$ & $-0.001$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reading the ablation table.}
+On \texttt{LongMemEval} (postgt), removing any of the three persistent
+mechanisms---value scoring, time-aware retention, or geometry-aware
+retrieval---degrades both R@2 and R@4 by 3--5 percentage points, confirming
+that they each contribute non-trivially to the final ranking. The first three
+ablations land at nearly identical numbers ($\sim$0.234~R@2 / 0.305~R@4),
+because in each case \hdmm{} reduces to a closely related cosine-style
+ranking; the residual gap of $\sim$3~pt R@2 above the strongest baseline
+(HippoRAG2-proxy at 0.113~R@2 in Table~\ref{tab:memfamily-main}) reflects the
+\emph{combined} effect of the three mechanisms rather than any single one.
+The revision row is essentially identical to the full system: with our
+default conflict threshold $\tau_\mathrm{conflict}=0.5$, only a small number
+of top-$k$ pairs in this benchmark trigger an evidence revision; we leave a
+larger sweep over revision triggers to future work and report this row for
+completeness.

@@ -1,0 +1,76 @@
+[Ablation] qa=longmemeval_s_100k_qa.json  snapshot=longmemeval_s_100k_snapshot.json  N=100  γ=1.0  τ=500.0  sq=0.6  baseline=ppr
+[Ablation] Loaded 100 QA items
+[Ablation] Building graph from snapshot ...
+[Ablation] Graph: nodes=3937  edges=40907  passages=1477  phrases=2460
+[Ablation] Loading embedder ...
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 3605.16it/s]
+[1mBertModel LOAD REPORT[0m from: sentence-transformers/all-MiniLM-L6-v2
+Key                     | Status     |  | 
+------------------------+------------+--+-
+embeddings.position_ids | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+[Ablation] Encoding passages + phrases ...
+
+==============================================================================
+  VARIANT: full    flags={'ablate_value': False, 'ablate_retention': False, 'ablate_graph': False, 'ablate_revision': False}
+==============================================================================
+  Q  20/100  elapsed=50.7s  running mean: B@2=0.140  H@2=0.299  H@4=0.396
+  Q  40/100  elapsed=62.7s  running mean: B@2=0.103  H@2=0.275  H@4=0.368
+  Q  60/100  elapsed=81.6s  running mean: B@2=0.091  H@2=0.273  H@4=0.353
+  Q  80/100  elapsed=110.6s  running mean: B@2=0.085  H@2=0.237  H@4=0.314
+  Q 100/100  elapsed=147.3s  running mean: B@2=0.086  H@2=0.236  H@4=0.306
+  -> full: HDMM R@2=0.2361 R@4=0.3063  (baseline R@2=0.0861 R@4=0.1352)  Δ_R@2=+0.1500  Δ_R@4=+0.1710
+[Ablation] Saved -> /Users/ginger/Desktop/02_论文项目与论文工厂/杏仁核/任务一实验/data/ablation/longmemeval_s_100k_gamma_1_hdmm_ablation_full_n100.json
+
+==============================================================================
+  VARIANT: wo_value    flags={'ablate_value': True, 'ablate_retention': False, 'ablate_graph': False, 'ablate_revision': False}
+==============================================================================
+  Q  20/100  elapsed=22.1s  running mean: B@2=0.140  H@2=0.299  H@4=0.396
+  Q  40/100  elapsed=46.3s  running mean: B@2=0.103  H@2=0.275  H@4=0.368
+  Q  60/100  elapsed=73.2s  running mean: B@2=0.091  H@2=0.273  H@4=0.353
+  Q  80/100  elapsed=109.3s  running mean: B@2=0.085  H@2=0.237  H@4=0.314
+  Q 100/100  elapsed=153.3s  running mean: B@2=0.086  H@2=0.236  H@4=0.306
+  -> wo_value: HDMM R@2=0.2361 R@4=0.3063  (baseline R@2=0.0861 R@4=0.1352)  Δ_R@2=+0.1500  Δ_R@4=+0.1710
+[Ablation] Saved -> /Users/ginger/Desktop/02_论文项目与论文工厂/杏仁核/任务一实验/data/ablation/longmemeval_s_100k_gamma_1_hdmm_ablation_wo_value_n100.json
+
+==============================================================================
+  VARIANT: wo_retention    flags={'ablate_value': False, 'ablate_retention': True, 'ablate_graph': False, 'ablate_revision': False}
+==============================================================================
+  Q  20/100  elapsed=18.8s  running mean: B@2=0.140  H@2=0.286  H@4=0.396
+  Q  40/100  elapsed=45.7s  running mean: B@2=0.103  H@2=0.269  H@4=0.368
+  Q  60/100  elapsed=81.8s  running mean: B@2=0.091  H@2=0.269  H@4=0.353
+  Q  80/100  elapsed=97.9s  running mean: B@2=0.085  H@2=0.234  H@4=0.314
+  Q 100/100  elapsed=123.8s  running mean: B@2=0.086  H@2=0.234  H@4=0.306
+  -> wo_retention: HDMM R@2=0.2336 R@4=0.3063  (baseline R@2=0.0861 R@4=0.1352)  Δ_R@2=+0.1475  Δ_R@4=+0.1710
+[Ablation] Saved -> /Users/ginger/Desktop/02_论文项目与论文工厂/杏仁核/任务一实验/data/ablation/longmemeval_s_100k_gamma_1_hdmm_ablation_wo_retention_n100.json
+
+==============================================================================
+  VARIANT: wo_graph    flags={'ablate_value': False, 'ablate_retention': False, 'ablate_graph': True, 'ablate_revision': False}
+==============================================================================
+  Q  20/100  elapsed=15.4s  running mean: B@2=0.140  H@2=0.286  H@4=0.396
+  Q  40/100  elapsed=22.2s  running mean: B@2=0.103  H@2=0.269  H@4=0.368
+  Q  60/100  elapsed=31.0s  running mean: B@2=0.091  H@2=0.269  H@4=0.353
+  Q  80/100  elapsed=40.1s  running mean: B@2=0.085  H@2=0.234  H@4=0.314
+  Q 100/100  elapsed=52.7s  running mean: B@2=0.086  H@2=0.234  H@4=0.306
+  -> wo_graph: HDMM R@2=0.2336 R@4=0.3063  (baseline R@2=0.0861 R@4=0.1352)  Δ_R@2=+0.1475  Δ_R@4=+0.1710
+[Ablation] Saved -> /Users/ginger/Desktop/02_论文项目与论文工厂/杏仁核/任务一实验/data/ablation/longmemeval_s_100k_gamma_1_hdmm_ablation_wo_graph_n100.json
+
+==============================================================================
+  VARIANT: wo_revision    flags={'ablate_value': False, 'ablate_retention': False, 'ablate_graph': False, 'ablate_revision': True}
+==============================================================================
+  Q  20/100  elapsed=7.8s  running mean: B@2=0.140  H@2=0.299  H@4=0.396
+  Q  40/100  elapsed=18.5s  running mean: B@2=0.103  H@2=0.275  H@4=0.368
+  Q  60/100  elapsed=30.3s  running mean: B@2=0.091  H@2=0.273  H@4=0.353
+  Q  80/100  elapsed=40.3s  running mean: B@2=0.085  H@2=0.237  H@4=0.314
+  Q 100/100  elapsed=47.3s  running mean: B@2=0.086  H@2=0.236  H@4=0.306
+  -> wo_revision: HDMM R@2=0.2361 R@4=0.3063  (baseline R@2=0.0861 R@4=0.1352)  Δ_R@2=+0.1500  Δ_R@4=+0.1710
+[Ablation] Saved -> /Users/ginger/Desktop/02_论文项目与论文工厂/杏仁核/任务一实验/data/ablation/longmemeval_s_100k_gamma_1_hdmm_ablation_wo_revision_n100.json
+
+[Ablation] All variants complete. JSON paths:
+  - /Users/ginger/Desktop/02_论文项目与论文工厂/杏仁核/任务一实验/data/ablation/longmemeval_s_100k_gamma_1_hdmm_ablation_full_n100.json
+  - /Users/ginger/Desktop/02_论文项目与论文工厂/杏仁核/任务一实验/data/ablation/longmemeval_s_100k_gamma_1_hdmm_ablation_wo_value_n100.json
+  - /Users/ginger/Desktop/02_论文项目与论文工厂/杏仁核/任务一实验/data/ablation/longmemeval_s_100k_gamma_1_hdmm_ablation_wo_retention_n100.json
+  - /Users/ginger/Desktop/02_论文项目与论文工厂/杏仁核/任务一实验/data/ablation/longmemeval_s_100k_gamma_1_hdmm_ablation_wo_graph_n100.json
+  - /Users/ginger/Desktop/02_论文项目与论文工厂/杏仁核/任务一实验/data/ablation/longmemeval_s_100k_gamma_1_hdmm_ablation_wo_revision_n100.json

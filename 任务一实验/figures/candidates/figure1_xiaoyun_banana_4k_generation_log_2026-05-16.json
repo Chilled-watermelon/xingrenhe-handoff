@@ -1,0 +1,38 @@
+[
+  {
+    "model": "nano-banana-2-4k",
+    "ok": true,
+    "retry_without_size": false,
+    "listed_model_price": 0.2,
+    "elapsed_sec": 46.16,
+    "url": "https://webstatic.aiproxy.vip/output/20260516/97423/60440c1c-3714-467a-9792-24fb13cf8dbd.jpg",
+    "candidate_path": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/figure1_candidate_nano-banana-2-4k_2026-05-16.png",
+    "desktop_path": "/Users/ginger/Desktop/figure1_candidate_nano-banana-2-4k_2026-05-16.png",
+    "bytes": 7186374,
+    "usage": {
+      "prompt_tokens": 1445,
+      "completion_tokens": 3366,
+      "total_tokens": 4811,
+      "input_tokens": 1445,
+      "output_tokens": 3366
+    }
+  },
+  {
+    "model": "nano-banana-pro-4k",
+    "ok": true,
+    "retry_without_size": false,
+    "listed_model_price": 0.4,
+    "elapsed_sec": 47.84,
+    "url": "https://webstatic.aiproxy.vip/output/20260516/97423/84a2df91-67bb-4038-b146-3e01e206c4f5.jpg",
+    "candidate_path": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/figure1_candidate_nano-banana-pro-4k_2026-05-16.png",
+    "desktop_path": "/Users/ginger/Desktop/figure1_candidate_nano-banana-pro-4k_2026-05-16.png",
+    "bytes": 6640869,
+    "usage": {
+      "prompt_tokens": 1445,
+      "completion_tokens": 3458,
+      "total_tokens": 4903,
+      "input_tokens": 1445,
+      "output_tokens": 3458
+    }
+  }
+]

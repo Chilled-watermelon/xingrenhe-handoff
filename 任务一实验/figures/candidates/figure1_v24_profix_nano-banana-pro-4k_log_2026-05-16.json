@@ -1,0 +1,18 @@
+{
+  "model": "nano-banana-pro-4k",
+  "ok": true,
+  "prompt_version": "v24_pro_fix",
+  "listed_model_price_rmb_estimate": 0.4,
+  "elapsed_sec": 50.81,
+  "url": "https://webstatic.aiproxy.vip/output/20260516/97423/f2757ffe-7fae-4cbd-980e-dacc3e72029b.jpg",
+  "candidate_path": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/figure1_v24_profix_nano-banana-pro-4k_2026-05-16.png",
+  "desktop_path": "/Users/ginger/Desktop/figure1_v24_profix_nano-banana-pro-4k_2026-05-16.png",
+  "bytes": 7095759,
+  "usage": {
+    "prompt_tokens": 774,
+    "completion_tokens": 3323,
+    "total_tokens": 4097,
+    "input_tokens": 774,
+    "output_tokens": 3323
+  }
+}

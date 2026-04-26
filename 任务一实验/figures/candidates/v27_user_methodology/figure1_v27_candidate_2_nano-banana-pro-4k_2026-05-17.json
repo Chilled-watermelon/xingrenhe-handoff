@@ -1,0 +1,15 @@
+{
+  "candidate": 2,
+  "model": "nano-banana-pro-4k",
+  "elapsed_sec": 54.35,
+  "usage": {
+    "prompt_tokens": 1086,
+    "completion_tokens": 2919,
+    "total_tokens": 4005,
+    "input_tokens": 1086,
+    "output_tokens": 2919
+  },
+  "image_file": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/v27_user_methodology/figure1_v27_candidate_2_nano-banana-pro-4k_2026-05-17.png",
+  "desktop_copy": "/Users/ginger/Desktop/figure1_v27_candidate_2_nano-banana-pro-4k_2026-05-17.png",
+  "prompt_file": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/prompts/figure1_architecture_prompt_v27_user_methodology_multiround.md"
+}

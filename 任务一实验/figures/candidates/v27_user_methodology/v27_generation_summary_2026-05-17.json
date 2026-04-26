@@ -1,0 +1,61 @@
+{
+  "prompt": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/prompts/figure1_architecture_prompt_v27_user_methodology_multiround.md",
+  "results": [
+    {
+      "candidate": 1,
+      "model": "nano-banana-pro-4k",
+      "status": "ok",
+      "file": "figure1_v27_candidate_1_nano-banana-pro-4k_2026-05-17.png",
+      "elapsed_sec": 56.39,
+      "usage": {
+        "prompt_tokens": 1086,
+        "completion_tokens": 3066,
+        "total_tokens": 4152,
+        "input_tokens": 1086,
+        "output_tokens": 3066
+      }
+    },
+    {
+      "candidate": 2,
+      "model": "nano-banana-pro-4k",
+      "status": "ok",
+      "file": "figure1_v27_candidate_2_nano-banana-pro-4k_2026-05-17.png",
+      "elapsed_sec": 54.35,
+      "usage": {
+        "prompt_tokens": 1086,
+        "completion_tokens": 2919,
+        "total_tokens": 4005,
+        "input_tokens": 1086,
+        "output_tokens": 2919
+      }
+    },
+    {
+      "candidate": 3,
+      "model": "nano-banana-2-4k",
+      "status": "ok",
+      "file": "figure1_v27_candidate_3_nano-banana-2-4k_2026-05-17.png",
+      "elapsed_sec": 58.21,
+      "usage": {
+        "prompt_tokens": 1086,
+        "completion_tokens": 3042,
+        "total_tokens": 4128,
+        "input_tokens": 1086,
+        "output_tokens": 3042
+      }
+    },
+    {
+      "candidate": 4,
+      "model": "nano-banana-pro-4k",
+      "status": "ok",
+      "file": "figure1_v27_candidate_4_nano-banana-pro-4k_2026-05-17.png",
+      "elapsed_sec": 60.19,
+      "usage": {
+        "prompt_tokens": 1086,
+        "completion_tokens": 3220,
+        "total_tokens": 4306,
+        "input_tokens": 1086,
+        "output_tokens": 3220
+      }
+    }
+  ]
+}

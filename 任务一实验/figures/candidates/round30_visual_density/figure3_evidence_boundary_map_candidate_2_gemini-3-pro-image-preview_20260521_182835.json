@@ -1,0 +1,21 @@
+{
+  "figure": "figure3_evidence_boundary_map",
+  "candidate": 2,
+  "model": "gemini-3-pro-image-preview",
+  "prompt_path": "figures/prompts/figure3_evidence_boundary_map_prompt_v30_banana.md",
+  "elapsed_sec": 51.07,
+  "mime": "image/png",
+  "usage": null,
+  "usageMetadata": {
+    "promptTokenCount": 311,
+    "toolUsePromptTokenCount": 0,
+    "candidatesTokenCount": 1120,
+    "totalTokenCount": 1431,
+    "thoughtsTokenCount": 0,
+    "cachedContentTokenCount": 0,
+    "promptTokensDetails": null,
+    "toolUsePromptTokensDetails": null,
+    "candidatesTokensDetails": null
+  },
+  "bytes": 3641107
+}

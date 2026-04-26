@@ -1,0 +1,94 @@
+{
+  "timestamp": "20260522_130650",
+  "purpose": "Controlled Banana route probe before further figure generation",
+  "model_list": {
+    "status": 200,
+    "count": 841,
+    "target_presence": {
+      "nano-banana-pro-4k": false,
+      "nano-banana-pro": false,
+      "nano-banana-2-4k": false,
+      "nano-banana-2": false,
+      "gemini-3-pro-image-preview": true,
+      "gemini-3.1-flash-image-preview": true,
+      "gemini-2.5-flash-image": true
+    },
+    "literal_banana_or_nano_image_matches": [],
+    "gemini_image_matches": [
+      "gemini-2.5-flash-image",
+      "gemini-2.5-flash-image-preview",
+      "gemini-3-pro-image-preview",
+      "gemini-3.1-flash-image-preview"
+    ]
+  },
+  "tests": [
+    {
+      "index": 1,
+      "name": "openai_images_nano_banana_pro_4k_4096x2304",
+      "url": "https://www.xiaoyunapi.com/v1/images/generations",
+      "payload_model": "nano-banana-pro-4k",
+      "ok": false,
+      "elapsed_sec": 0.53,
+      "error_type": "HTTPError",
+      "http_code": 503,
+      "error": "{\"error\":{\"code\":\"model_not_found\",\"message\":\"No available channel for model nano-banana-pro-4k under group auto (distributor) (request id: 202605220506533094313268268d9d6rIhZ0HfV)\",\"type\":\"new_api_error\"}}"
+    },
+    {
+      "index": 2,
+      "name": "openai_images_nano_banana_pro_size_4K",
+      "url": "https://www.xiaoyunapi.com/v1/images/generations",
+      "payload_model": "nano-banana-pro",
+      "ok": false,
+      "elapsed_sec": 0.52,
+      "error_type": "HTTPError",
+      "http_code": 503,
+      "error": "{\"error\":{\"code\":\"model_not_found\",\"message\":\"No available channel for model nano-banana-pro under group auto (distributor) (request id: 202605220506538132246088268d9d6ByGxkoCs)\",\"type\":\"new_api_error\"}}"
+    },
+    {
+      "index": 3,
+      "name": "openai_images_gemini3pro_4096x2304_no_response_format",
+      "url": "https://www.xiaoyunapi.com/v1/images/generations",
+      "payload_model": "gemini-3-pro-image-preview",
+      "ok": false,
+      "elapsed_sec": 1.1,
+      "error_type": "HTTPError",
+      "http_code": 500,
+      "error": "{\"error\":{\"message\":\"分组 auto 下模型 gemini-3-pro-image-preview 的可用渠道不存在（retry） (request id: 202605220506543347846228268d9d6Tlc7vgsB)\",\"type\":\"new_api_error\",\"param\":\"\",\"code\":\"get_channel_failed\"}}"
+    },
+    {
+      "index": 4,
+      "name": "gemini_native_gemini3pro_IMAGE_4K_16x9",
+      "url": "https://www.xiaoyunapi.com/v1beta/models/gemini-3-pro-image-preview:generateContent",
+      "payload_model": null,
+      "status": 200,
+      "elapsed_sec": 18.61,
+      "top_level_keys": [
+        "candidates",
+        "usageMetadata"
+      ],
+      "usage": null,
+      "usageMetadata": {
+        "promptTokenCount": 18,
+        "toolUsePromptTokenCount": 0,
+        "candidatesTokenCount": 1416,
+        "totalTokenCount": 1434,
+        "thoughtsTokenCount": 0,
+        "cachedContentTokenCount": 0,
+        "promptTokensDetails": null,
+        "toolUsePromptTokensDetails": null,
+        "candidatesTokensDetails": null
+      },
+      "ok": true,
+      "mime": "image/jpeg",
+      "bytes": 204021,
+      "dimensions": [
+        1408,
+        768
+      ],
+      "long_edge": 1408,
+      "resolution_pass_3000": false,
+      "image_path": "figures/candidates/banana_route_probe_20260522/gemini_native_gemini3pro_IMAGE_4K_16x9_aa684576f8a4.jpg",
+      "sha256_12": "aa684576f8a4"
+    }
+  ]
+}

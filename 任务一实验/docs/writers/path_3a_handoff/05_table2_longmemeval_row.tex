@@ -1,0 +1,24 @@
+% Replace the LongMemEval row in Table 2 (memory-family block).
+% LoCoMo + LaMP-QA rows: KEEP frozen v1 numbers; do NOT modify.
+
+% Old (v1, do NOT use):  HDMM 0.236 / 0.306
+% New (v2, USE THIS):    HDMM 0.265 / 0.358
+
+% Suggested LaTeX (booktabs row, 0-1 scale; convert to % if main text uses %):
+% \texttt{LongMemEval}\,(postgt)\textsuperscript{\fnref{fn_longmem_postgt_main},\fnref{fn_longmem_llm_judged_m_v2}}
+%   & 0.086 & 0.135   % PPR
+%   & 0.113 & 0.175   % H2-proxy
+%   & \textbf{0.265} & \textbf{0.358}   % HDMM (v2: LLM-judged m + γ=8)
+%   \\
+
+% Footnote text for fn_longmem_llm_judged_m_v2 (paste into the footnotes block):
+%
+% \footnote[fn_longmem_llm_judged_m_v2]{The HDMM \texttt{LongMemEval} row uses
+% the LLM-judged-$\mvali$ variant of value scoring (see
+% \S\ref{sec:method-value} and Appendix~\ref{app:llm-judge-c}) with the
+% paper-default $\gamma=8.0$. Other rows in Table~\ref{tab:memfamily-main}
+% (LoCoMo, LaMP-QA) and Table~\ref{tab:multihop-main} (MuSiQue,
+% 2WikiMultihopQA, HotpotQA) retain the NPMI-based estimator and their
+% benchmark-specific $\gamma$ as in the original frozen protocol; an
+% ablation-only sensitivity comparison of NPMI-$\mvali$ vs.\ LLM-judged-$\mvali$
+% on \texttt{LongMemEval} is reported in Appendix~\ref{app:protocol-delta}.}

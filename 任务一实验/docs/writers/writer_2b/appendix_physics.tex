@@ -1,0 +1,199 @@
+% ============================================================
+% OWNER: #2b Writer-2     LAST EDIT: 2026-04-18 16:10
+% Source: docs/writers/writer_2b/appendix_physics.tex
+% Target slot: a NEW Appendix A inserted between
+%   \appendix
+% and the existing
+%   \section{Appendix Protocol Delta}   (currently \label{app:protocol-delta})
+% in main.tex. The existing Appendix Protocol Delta becomes Appendix B
+% by reordering; its label remains app:protocol-delta so
+% experiments/discussion sections that reference it do not break.
+% ============================================================
+\section{Physical Derivation: From Engineering Equations to a
+Bounded Retention Trajectory}
+\label{app:physics}
+
+This appendix expands the engineering description in
+Section~\ref{sec:method} into a self-contained geometric derivation,
+states the bounded-availability property as a theorem, summarizes the
+calibration of the fixed constants
+$(\gamma, \mu, v_{\max}, \lambda_v, \varepsilon)$, and provides the
+implementation pseudocode for the value scorer, the retention update,
+and the contradiction-triggered revision routine. Throughout this
+appendix we permit the physical-column terminology of the project
+glossary; the main text uses only the engineering column.
+
+\subsection{Geometric Reading on the Poincar\'{e} Disk}
+\label{app:physics-disk}
+
+We model memory state as a point set on the Poincar\'{e} unit disk
+$(\mathcal{D}, g_{\mathbb{H}})$, where $\mathcal{D} = \{x : \|x\|<1\}$
+and $g_{\mathbb{H}}$ is the standard Poincar\'{e} metric. To each
+memory item $x$ we associate a radial coordinate
+$r(x, t) \equiv \rho(x, t) \in [0,1)$. Items near the origin
+($r \approx 0$) are gravitationally anchored (``soul nodes''); items
+near the boundary ($r \to 1$) are forgotten. The associated
+``axiomatic mass''
+$m(x) \equiv w_{\text{val}}(x) \in [0,1]$ comes from
+Equation~\ref{eq:value} and the ``escape velocity''
+$v(x) \in [0, v_{\max}]$ from the entropy-driven decay in
+Equation~\ref{eq:drift}. The drift coefficient $A(x)$ in
+Equation~\ref{eq:drift} is the net escape rate after gravitational
+correction by $\gamma m(x)$.
+
+The radial evolution
+$r(x, t) = \sqrt{A(x)\, t / (A(x)\, t + 2)}$
+is by construction confined to the interval $[0, 1)$ and depends only
+on the per-item drift $A(x)$. In particular, when $m(x)$ is large
+enough that $v(x) - \gamma m(x) \le 0$, the saturation
+$A(x) \leftarrow \varepsilon$ kicks in and the radius is bounded above
+by a small constant.
+
+\subsection{Bounded Availability}
+\label{app:physics-bound}
+
+\begin{theorem}[Bounded Availability of High-Value Items]
+\label{thm:availability}
+Fix any horizon $\tau_{\max} > 0$. For every memory item $x$ whose
+value weight satisfies
+$w_{\text{val}}(x) \ge v(x)/\gamma$, the retention trajectory
+in Equation~\ref{eq:retention} obeys, for all
+$t \in [0, \tau_{\max}]$,
+\[
+\rho(x, t) \;<\; \delta(\tau_{\max}) \;:=\; \sqrt{\frac{\varepsilon\, \tau_{\max}}{\varepsilon\, \tau_{\max} + 2}}.
+\]
+For the operating regime
+$(\varepsilon, \tau_{\max}) = (10^{-4}, 200~\text{days})$,
+$\delta \approx 0.099$.
+\end{theorem}
+
+\begin{proof}
+The hypothesis implies $v(x) - \gamma w_{\text{val}}(x) \le 0$, so the
+saturation in Equation~\ref{eq:drift} fires and $A(x) = \varepsilon$.
+Substituting into Equation~\ref{eq:retention} gives
+$\rho(x, t) = \sqrt{\varepsilon t / (\varepsilon t + 2)}$, which is
+monotone increasing in $t$, so its supremum over $[0, \tau_{\max}]$ is
+$\delta(\tau_{\max})$. Plugging in the operating constants gives
+$\delta \approx \sqrt{0.02 / 2.02} \approx 0.099$.
+\end{proof}
+
+In words: any item that aligns with the user's axiomatic statements at
+or above the strength implied by the entropy-derived escape velocity
+is guaranteed to remain inside a small neighborhood of the
+gravitational fixed point at every $t \le \tau_{\max}$, and is
+therefore guaranteed to be returned by the geometry-aware retrieval
+score in Equation~\ref{eq:retrieve} whenever its associated entities
+appear in the personalized PageRank vector seeded by the query. We
+emphasize that Theorem~\ref{thm:availability} is a property of the
+retention update itself; it does not by itself guarantee that the
+retrieved item is used by the LLM, only that the retrieval routine
+will return it.
+
+\subsection{Calibration of Fixed Constants}
+\label{app:physics-constants}
+
+The constants
+$(\gamma, \mu, v_{\max}, \lambda_v, \varepsilon)
+= (8.0, 1.0, 1.0, 0.3, 10^{-4})$
+are held fixed across every experiment in
+Section~\ref{sec:experiments} and across every benchmark in this
+paper. They are pinned by the project's experimental SOP rather than
+tuned per-benchmark, and any change to them is treated as a violation
+of the SOP rather than as a hyperparameter sweep. The qualitative role
+of each constant is summarized below; an extended derivation is given
+in the project glossary and the SOP.
+
+\begin{itemize}
+\item $\gamma = 8.0$: gravitational coupling. Sets the value strength
+  needed to saturate the drift; the choice is the smallest integer
+  for which the SOP's mass-separation precondition holds across the
+  tested benchmarks.
+\item $\mu = 1.0$: drift damping. Held at unity so that the
+  drift-rate units coincide with the entropy-rate units.
+\item $v_{\max} = 1.0$: escape-velocity ceiling. Held at unity so
+  that $A(x)$ is a unit-free quantity.
+\item $\lambda_v = 0.3$: entropy-decay coefficient. Calibrated so
+  that an item with maximal per-token entropy $H(x) = 1$ has
+  $v(x)$ close to $0.74$.
+\item $\varepsilon = 10^{-4}$: degeneracy guard. Sets the bound
+  $\delta(\tau_{\max})$ in Theorem~\ref{thm:availability}.
+\end{itemize}
+
+\subsection{Mapping Engineering Operations to Physical Symbols}
+\label{app:physics-map}
+
+For convenience, we restate the correspondence between the
+engineering language used in the main text and the geometric symbols
+used in this appendix. The mapping is bijective; it is provided so
+that readers familiar with one column can translate to the other.
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Engineering (main text)} & \textbf{Geometric (this appendix)} \\
+\midrule
+value weight $w_{\text{val}}(x)$ & axiomatic mass $m(x)$ \\
+retention rate / temporal decay & escape velocity $v(x)$ \\
+drift $A(x)$ & net escape coefficient \\
+retention trajectory $\rho(x, t)$ & Poincar\'{e} radius $r(x, t)$ \\
+geometry-aware retrieval score $S(p \mid q_t)$ & gravity-biased PPR walk \\
+evidence-triggered revision routine & gravitational re-anchoring \\
+high-value persistent memory & soul node \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Implementation Pseudocode}
+\label{app:physics-pseudo}
+
+The reference implementation used to produce every cell in
+Tables~\ref{tab:multihop-main} and~\ref{tab:memory-main} is the same
+across benchmarks. We give the three core routines
+(value scorer, retention update, evidence-triggered revision) as
+pseudocode; full Python references and the per-benchmark configuration
+JSONs are released together with the paper.
+
+\begin{algorithm}[h]
+\caption{Value Weight $w_{\text{val}}(x)$ — Equation~\ref{eq:value}}
+\label{alg:value}
+\begin{algorithmic}[1]
+\Require Memory item $x$; axiomatic set $\mathcal{A}$; LM scorer $\mathrm{NPMI}$
+\State $w \gets 0$
+\For{$a \in \mathcal{A}$}
+  \State $w \gets \max\!\big( w,\ \big| \mathrm{NPMI}(a, x) \big| \big)$
+\EndFor
+\State \Return $w$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[h]
+\caption{Retention Update $\rho(x, t)$ — Equations~\ref{eq:drift}--\ref{eq:retention}}
+\label{alg:retention}
+\begin{algorithmic}[1]
+\Require Item $x$ with $w_{\text{val}}(x), H(x)$ precomputed; time $t$;
+constants $(\gamma, \mu, v_{\max}, \lambda_v, \varepsilon)$
+\State $v \gets v_{\max}\cdot\exp(-\lambda_v\,H(x))$
+\State $A \gets \max\!\big(\varepsilon,\ (v - \gamma\,w_{\text{val}}(x))/\mu\big)$
+\State \Return $\sqrt{A\,t/(A\,t + 2)}$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[h]
+\caption{Evidence-Triggered Revision — Section~\ref{sec:method-revision}}
+\label{alg:revise}
+\begin{algorithmic}[1]
+\Require New item $x_{\text{new}}$; existing memory $\mathcal{M}$;
+contradiction checker $\mathrm{Contra}(\cdot,\cdot)$
+\For{$x_{\text{old}} \in \mathcal{M}$}
+  \If{$\mathrm{Contra}(x_{\text{new}}, x_{\text{old}})$}
+     \State $w_{\text{val}}(x_{\text{new}}) \gets \max\!\big( w_{\text{val}}(x_{\text{new}}),\ w_{\text{val}}(x_{\text{old}}) \big)$
+     \State $A(x_{\text{old}}) \gets A(x_{\text{old}}) + \Delta_{\text{revise}}$
+  \EndIf
+\EndFor
+\State Insert $x_{\text{new}}$ into $\mathcal{M}$
+\end{algorithmic}
+\end{algorithm}
+
+The constant $\Delta_{\text{revise}}$ is the only revision-specific
+hyperparameter; it is held fixed at the value used in the project
+configuration files released with the paper.

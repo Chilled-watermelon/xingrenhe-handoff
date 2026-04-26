@@ -1,0 +1,63 @@
+diff --git a/src/hipporag/llm/transformers_offline.py b/src/hipporag/llm/transformers_offline.py
+index 77c12d5..3bc34f8 100644
+--- a/src/hipporag/llm/transformers_offline.py
++++ b/src/hipporag/llm/transformers_offline.py
+@@ -1,7 +1,5 @@
+ from typing import Tuple, List
+ import torch.cuda
+-import outlines.generate as generate
+-import outlines.models as models
+ import json
+ 
+ from .base import BaseLLM, LLMConfig
+@@ -27,7 +25,7 @@ def convert_text_chat_messages_to_input_string(messages: List[TextChatMessage],
+     )
+     return prompt
+ 
+-from vllm import SamplingParams
++
+ class TransformersOffline:
+ 
+     def _init_llm_config(self) -> None:
+@@ -71,6 +69,9 @@ class TransformersOffline:
+ 
+         guided = None
+         if json_template is not None:
++            import outlines.generate as generate
++            import outlines.models as models
++
+             guided_json=get_pydantic_model(json_template)
+             outlines_model = models.Transformers(self.model, self.tokenizer)
+             generator = generate.json(outlines_model, guided_json)
+diff --git a/src/hipporag/llm/vllm_offline.py b/src/hipporag/llm/vllm_offline.py
+index 67451f1..e88dabf 100644
+--- a/src/hipporag/llm/vllm_offline.py
++++ b/src/hipporag/llm/vllm_offline.py
+@@ -24,7 +24,8 @@ def convert_text_chat_messages_to_input_ids(messages: List[TextChatMessage], tok
+     )
+     encoded = tokenizer(prompt, add_special_tokens=False)
+     return encoded['input_ids']
+-from vllm import SamplingParams, LLM
++
++
+ class VLLMOffline:
+ 
+     def _init_llm_config(self) -> None:
+@@ -61,6 +62,8 @@ class VLLMOffline:
+         self.cache_file_name = os.path.join(cache_dir, cache_filename)
+     
+     def infer(self, messages: List[TextChatMessage], max_tokens=2048):
++        from vllm import SamplingParams
++
+         logger.info(f"Calling VLLM offline, # of messages {len(messages)}")
+         messages_list = [messages]
+         prompt_ids = convert_text_chat_messages_to_input_ids(messages_list, self.tokenizer)
+@@ -76,6 +79,8 @@ class VLLMOffline:
+         return response, metadata
+ 
+     def batch_infer(self, messages_list: List[List[TextChatMessage]], max_tokens=2048, json_template=None):
++        from vllm import SamplingParams
++
+         if len(messages_list) > 1:
+             logger.info(f"Calling VLLM offline, # of messages {len(messages_list)}")
+ 

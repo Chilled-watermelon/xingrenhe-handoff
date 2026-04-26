@@ -1,0 +1,33 @@
+[
+  {
+    "figure": "figure1_architecture",
+    "candidate": 1,
+    "model": "gemini-3-pro-image-preview",
+    "model_alias": "Nano Banana Pro",
+    "prompt_path": "figures/prompts/figure1_architecture_prompt_v31_topconf_iterative.md",
+    "requested_image_size": "4K",
+    "requested_aspect_ratio": "16:9",
+    "elapsed_sec": 58.47,
+    "mime": "image/png",
+    "dimensions": [
+      2048,
+      2048
+    ],
+    "min_long_edge": 3000,
+    "resolution_pass": false,
+    "usage": null,
+    "usageMetadata": {
+      "promptTokenCount": 460,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 1120,
+      "totalTokenCount": 1580,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    },
+    "bytes": 3626302,
+    "image_path": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/round30_visual_density/figure1_architecture_candidate_1_gemini-3-pro-image-preview_20260521_210821.png"
+  }
+]

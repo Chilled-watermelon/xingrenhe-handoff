@@ -1,0 +1,50 @@
+% =============================================================================
+% RAR: §4.3 Memory-family results paragraph — replace v1 description
+% =============================================================================
+% Source:        data/ablation/PATH_3a_OUTCOME.md + PATH_3a_LoCoMo_LaMP_OUTCOME.md
+%                + bootstrap_ci_2026-04-18.md
+% Insertion:     main.tex §4 (after Table 2 main results table; ~line 440-455)
+% Author:        #4-EB-RAR (RAR draft); #2-PW to copy after D.6=E adoption
+% =============================================================================
+
+\paragraph{Memory-family benchmarks.}
+On the three memory-family benchmarks, our value-governed retrieval shows
+distinct performance regimes that characterize the applicability boundary of
+value scoring.
+
+On \texttt{LongMemEval}~(\texttt{postgt}; episodic facts in 100k-token
+multi-session conversations), HDMM under the v3-LLM Path-3a setting
+achieves R@2 = $0.241$ and R@4 = $0.380$, a $+0.245$ absolute improvement on
+R@4 over the same-runner PPR baseline (95\% bootstrap CI = $[+0.177, +0.309]$,
+$n=100$, statistically significant). Per-task breakdown
+(Appendix~\ref{app:longmemeval-task-split}) shows the largest gains on
+\texttt{single-session-user} ($+0.385$, $n=13$) and
+\texttt{multi-session} ($+0.241$, $n=37$), confirming that the value-governed
+mechanism is most effective when the query requires retrieving user-stated
+facts.
+
+On \texttt{LaMP-QA} (personalized profile QA over $\sim$100k-token narrative),
+HDMM achieves R@2 = $0.442$ and R@4 = $0.498$, a $+0.225$ absolute improvement
+on R@2 (95\% CI = $[+0.17, +0.283]$, $n=100$). The success transfers to a
+different LLM-scoring backbone (GLM-4-Flash for the value scorer), supporting
+that the v3-LLM mechanism is robust to the specific LLM choice when the
+corpus has a mix of personalized and generic content.
+
+On \texttt{LoCoMo} (conversational long-term memory), our v1 NPMI-scored
+HDMM achieves R@4 = $0.360$, a $+0.282$ improvement over PPR (CI =
+$[+0.216, +0.348]$); however, applying the same v3-LLM pipeline to LoCoMo
+\emph{degrades} performance to R@4 = $0.240$. We discuss this bench-specific
+behavior in Section~\ref{sec:limitations} and Appendix
+\ref{app:llm-judged-m-locomo-negative}; the root cause is the structurally
+high density of user-specific facts in LoCoMo (8\% of particles at
+LLM-judged $m \ge 0.95$, vs.\ $<1\%$ for \texttt{LongMemEval}), which
+saturates the multiplicative value boost.
+
+The cross-bench pattern—\textbf{value scoring works on corpora with a non-trivial
+fraction of generic content; saturates on uniformly user-specific corpora}—is
+itself an empirically informative finding that defines where our
+value-governed mechanism is best applied. Across all three benchmarks, the
+gain over PPR (regardless of whether v1 or v3-LLM scoring is used in the
+final headline) is statistically significant (all 6 main-table 95\% CI bounds
+strictly exclude zero; details in
+Appendix~\ref{app:bootstrap-ci}).

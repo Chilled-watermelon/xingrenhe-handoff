@@ -1,0 +1,177 @@
+% ============================================================
+% OWNER: #2b Writer-2     LAST EDIT: 2026-04-18 15:45
+% Source: docs/writers/writer_2b/method.tex
+% Target slot: replaces current main.tex §3 "HDMM Theory: Gravitational
+% Directive Anchoring" (lines ~153-200). The old physical derivation
+% migrates to Appendix A (see appendix_physics.tex).
+% Glossary contract: this section uses the engineering column of
+% docs/glossary.md §2; physical-column terms (hyperbolic, Poincaré, soul
+% node, gravitational, stress) appear ONLY in the last sentence pointer
+% to Appendix A.
+% ============================================================
+\section{Method: Value-Governed Dynamic Memory}
+\label{sec:method}
+
+We model memory for a long-term LLM agent as a state $\mathcal{M}$ whose
+items evolve under three coupled signals: a \emph{value weight} that
+captures how relevant an item is to the agent's current user model, a
+\emph{retention rate} that captures how quickly the item should be
+displaced by newer or higher-entropy material, and a \emph{revision
+trigger} that fires when newly observed evidence contradicts an existing
+item. Retrieval is performed over an entity graph whose edge traversal
+is biased by the resulting per-item retention trajectory. The four
+mechanisms---value, retention, retrieval, revision---are deliberately
+held to the four keywords frozen in the project's claim sheet, and the
+section is written in engineering language; the underlying geometric
+derivation, including the bounded retention trajectory on the
+Poincar\'{e} disk, is deferred to Appendix~\ref{app:physics}.
+
+\subsection{Problem Setup}
+\label{sec:method-setup}
+
+A long-term agent observes a stream of memory items
+$x_1, x_2, \dots, x_T \in \mathcal{X}$ (utterances, document chunks, or
+entity-aligned triples). At query time $t$ with user query $q_t$, the
+agent must produce an answer using only items it has chosen to retain
+and retrieve. We assume the project's value sheet provides a small set
+$\mathcal{A} \subset \mathcal{X}$ of \emph{axiomatic statements}
+describing what the agent's current user finds important; this set is
+fixed per user but small ($|\mathcal{A}|$ on the order of a handful), and
+its construction is described in Appendix~\ref{app:physics} and the
+project glossary.
+
+We instantiate three components and reuse them across all benchmarks in
+Section~\ref{sec:experiments}:
+(i) a value function $w_{\text{val}}(x) \in [0,1]$;
+(ii) a retention function $\rho(x, t) \in [0,1)$;
+(iii) a graph retrieval routine $\textsc{Retrieve}(q, \mathcal{M}, \rho)$.
+A revision routine $\textsc{Revise}(\mathcal{M}, x_{\text{new}})$ is
+invoked whenever $x_{\text{new}}$ contradicts an existing item.
+
+\subsection{Value Weighting}
+\label{sec:method-value}
+
+For each memory item $x$, the value weight $w_{\text{val}}(x)$ is
+defined as the strongest semantic alignment between $x$ and any single
+axiomatic statement in $\mathcal{A}$:
+\begin{equation}
+w_{\text{val}}(x) \;=\; \max_{a \in \mathcal{A}} \big| \mathrm{NPMI}(a, x) \big|,
+\label{eq:value}
+\end{equation}
+where $\mathrm{NPMI}$ is the normalized pointwise mutual information
+estimated from a frozen language-model scorer. We use the magnitude of
+NPMI rather than its signed value so that an item which is strongly
+\emph{against} an axiomatic statement is treated as equally informative
+about the user's value structure as one that is strongly \emph{for} it.
+The estimator and its calibration are documented in
+Appendix~\ref{app:physics}.
+
+Three properties make this definition useful for the rest of the
+section. First, $w_{\text{val}}(x)$ is computed once per memory item and
+does not depend on $t$ or on the current query $q_t$, so retrieval at
+inference time inherits a stable per-item weight. Second, items that are
+mostly off-axiom obtain a small $w_{\text{val}}$ and therefore exert
+little gravitational pull during retrieval (Section~\ref{sec:method-retrieval}).
+Third, the cap of $w_{\text{val}} \le 1$ prevents any single item from
+dominating retrieval, which is necessary for the bounded retention
+trajectory in Section~\ref{sec:method-retention}.
+
+\subsection{Time-Aware Retention}
+\label{sec:method-retention}
+
+The retention function $\rho(x, t)$ tracks how strongly an item should
+be kept available at time $t$. We instantiate it through a single scalar
+\emph{drift} $A(x)$, which is high for low-value, high-entropy material
+(noisy chit-chat, generic news) and low for high-value items aligned
+with $\mathcal{A}$:
+\begin{equation}
+A(x) \;=\; \max\!\Big( \varepsilon,\; \tfrac{1}{\mu}\big(v(x) - \gamma \, w_{\text{val}}(x)\big) \Big),
+\quad
+v(x) \;=\; v_{\max} \cdot e^{-\lambda_v H(x)},
+\label{eq:drift}
+\end{equation}
+where $H(x)$ is the per-token entropy of $x$ under the same scorer, and
+$(\gamma, \mu, v_{\max}, \lambda_v, \varepsilon) = (8.0, 1.0, 1.0, 0.3, 10^{-4})$ are
+fixed across all experiments and benchmarks. The retention trajectory
+is then
+\begin{equation}
+\rho(x, t) \;=\; \sqrt{\frac{A(x)\,t}{A(x)\,t + 2}},
+\label{eq:retention}
+\end{equation}
+so $\rho(x, t) \in [0,1)$ at every $t \ge 0$, $\rho(x, 0) = 0$, and
+$\rho(x, t) \to 1$ as $t \to \infty$ unless $A(x) = \varepsilon$. Items
+with $w_{\text{val}}(x) \ge v(x)/\gamma$ have $A(x) \to \varepsilon$
+and are anchored near $\rho \approx 0$ for the entire interaction
+horizon, while low-value items drift toward $\rho \approx 1$ on a time
+scale set by $A(x)$. Throughout the paper, lower $\rho$ means
+``higher retention'' (closer to anchored). Equation~\ref{eq:retention}
+is bounded by construction; the underlying geometric interpretation as
+the radial coordinate of an item on the Poincar\'{e} disk and the
+associated availability bound are derived in Appendix~\ref{app:physics}.
+
+\subsection{Geometry-Aware Graph Retrieval}
+\label{sec:method-retrieval}
+
+Memory items are organized into an entity graph $\mathcal{G}=(V, E)$
+following the OpenIE-style triple construction used by HippoRAG\,2
+\citep{hipporag2}: nodes are entity mentions, edges encode either
+extracted relations or sentence-level co-occurrence, and each passage
+is attached to the entities it mentions. Retrieval over $\mathcal{G}$
+therefore reduces to a soft walk that ranks passages by the value of
+their attached entities under a query $q_t$.
+
+We bias this walk by the retention trajectory $\rho$. Concretely, the
+score of a candidate passage $p$ given query $q_t$ is
+\begin{equation}
+S(p \mid q_t) \;=\; \sum_{e \in V_p} \big( 1 - \rho(e, t) \big) \cdot \pi_{q_t}(e),
+\label{eq:retrieve}
+\end{equation}
+where $V_p$ is the set of entities attached to $p$, $\pi_{q_t}(\cdot)$
+is the personalized PageRank vector seeded by $q_t$ on $\mathcal{G}$,
+and $1 - \rho(e, t) \in (0, 1]$ is the per-entity retention factor.
+Entities anchored at low $\rho$ pull walk mass toward themselves in
+exactly the same monotone way as a high prior would; entities that have
+drifted toward $\rho \approx 1$ contribute negligible mass. When
+$w_{\text{val}}$ is constant across entities (as is the case on
+purely textual benchmarks where no axioms are available), the
+retention factors collapse to a global constant and
+Equation~\ref{eq:retrieve} reduces to a rank-equivalent transform of
+classical personalized PageRank; this corner case is acknowledged in
+the appendix protocol delta and is the reason the official multi-hop
+trio is not used as the headline value/retention ablation
+(footnote \texttt{fn\_gamma\_sq\_official} in
+Section~\ref{sec:exp-multihop}).
+
+\subsection{Evidence-Triggered Revision}
+\label{sec:method-revision}
+
+Long-term agents repeatedly observe new evidence that contradicts
+prior memory: a user updates a preference, a fact is corrected, or a
+prior commitment is rescinded. We treat such contradictions as triggers
+that re-anchor the new evidence and demote the conflicting older item.
+
+Concretely, when a newly inserted item $x_{\text{new}}$ is judged to
+contradict an existing item $x_{\text{old}}$ under a lightweight
+LLM-based contradiction check, we (i) initialize the value weight
+of $x_{\text{new}}$ at the maximum of its NPMI value and the value
+weight of $x_{\text{old}}$, and (ii) apply a one-time additive penalty
+to $A(x_{\text{old}})$ that pushes $\rho(x_{\text{old}}, t)$ toward
+the high-drift regime. The net effect is that the newly observed,
+correcting item inherits the gravitational anchor previously occupied
+by the older item, so the next retrieval call returns the corrected
+content rather than the stale content. Algorithmic details and a
+worked example are given in Appendix~\ref{app:physics}.
+
+\paragraph{Connection to the geometric derivation.}
+Equations~\ref{eq:value}--\ref{eq:retrieve} can be read directly as
+engineering operations and used as such in the experiments
+(Section~\ref{sec:experiments}). They also admit a self-contained
+geometric reading on the Poincar\'{e} disk in which value weights
+correspond to gravitational masses, the retention trajectory to a
+bounded radial coordinate, and the revision routine to a re-anchoring
+of the gravitational fixed point. We defer this reading,
+the corresponding availability bound (Theorem~\ref{thm:availability}),
+and the empirical calibration of the constants
+$(\gamma, \mu, v_{\max}, \lambda_v, \varepsilon)$ to
+Appendix~\ref{app:physics}, so that the main text remains in
+engineering language and aligned with the project's claim freeze.

@@ -1,0 +1,74 @@
+[
+  {
+    "figure": "figure2_failure_regime_mechanism",
+    "candidate": 1,
+    "model": "gemini-3-pro-image-preview",
+    "prompt_path": "figures/prompts/figure2_failure_regime_mechanism_prompt_v30_banana.md",
+    "elapsed_sec": 20.71,
+    "error": "HTTPError: HTTP Error 500: Internal Server Error"
+  },
+  {
+    "figure": "figure2_failure_regime_mechanism",
+    "candidate": 2,
+    "model": "gemini-3.1-flash-image-preview",
+    "prompt_path": "figures/prompts/figure2_failure_regime_mechanism_prompt_v30_banana.md",
+    "elapsed_sec": 17.85,
+    "error": "HTTPError: HTTP Error 500: Internal Server Error"
+  },
+  {
+    "figure": "figure2_failure_regime_mechanism",
+    "candidate": 3,
+    "model": "gemini-2.5-flash-image",
+    "prompt_path": "figures/prompts/figure2_failure_regime_mechanism_prompt_v30_banana.md",
+    "elapsed_sec": 19.32,
+    "error": "HTTPError: HTTP Error 500: Internal Server Error"
+  },
+  {
+    "figure": "figure3_evidence_boundary_map",
+    "candidate": 1,
+    "model": "gemini-3-pro-image-preview",
+    "prompt_path": "figures/prompts/figure3_evidence_boundary_map_prompt_v30_banana.md",
+    "elapsed_sec": 18.52,
+    "error": "HTTPError: HTTP Error 500: Internal Server Error"
+  },
+  {
+    "figure": "figure3_evidence_boundary_map",
+    "candidate": 2,
+    "model": "gemini-3.1-flash-image-preview",
+    "prompt_path": "figures/prompts/figure3_evidence_boundary_map_prompt_v30_banana.md",
+    "elapsed_sec": 18.13,
+    "error": "HTTPError: HTTP Error 500: Internal Server Error"
+  },
+  {
+    "figure": "figure3_evidence_boundary_map",
+    "candidate": 3,
+    "model": "gemini-2.5-flash-image",
+    "prompt_path": "figures/prompts/figure3_evidence_boundary_map_prompt_v30_banana.md",
+    "elapsed_sec": 17.98,
+    "error": "HTTPError: HTTP Error 500: Internal Server Error"
+  },
+  {
+    "figure": "figure4_value_scorer_safety",
+    "candidate": 1,
+    "model": "gemini-3-pro-image-preview",
+    "prompt_path": "figures/prompts/figure4_value_scorer_safety_prompt_v30_banana.md",
+    "elapsed_sec": 17.98,
+    "error": "HTTPError: HTTP Error 500: Internal Server Error"
+  },
+  {
+    "figure": "figure4_value_scorer_safety",
+    "candidate": 2,
+    "model": "gemini-3.1-flash-image-preview",
+    "prompt_path": "figures/prompts/figure4_value_scorer_safety_prompt_v30_banana.md",
+    "elapsed_sec": 18.67,
+    "error": "HTTPError: HTTP Error 500: Internal Server Error"
+  },
+  {
+    "figure": "figure4_value_scorer_safety",
+    "candidate": 3,
+    "model": "gemini-2.5-flash-image",
+    "prompt_path": "figures/prompts/figure4_value_scorer_safety_prompt_v30_banana.md",
+    "elapsed_sec": 18.28,
+    "error": "HTTPError: HTTP Error 500: Internal Server Error"
+  }
+]

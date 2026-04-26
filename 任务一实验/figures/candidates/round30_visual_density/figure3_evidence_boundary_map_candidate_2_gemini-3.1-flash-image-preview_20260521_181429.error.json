@@ -1,0 +1,8 @@
+{
+  "figure": "figure3_evidence_boundary_map",
+  "candidate": 2,
+  "model": "gemini-3.1-flash-image-preview",
+  "prompt_path": "figures/prompts/figure3_evidence_boundary_map_prompt_v30_banana.md",
+  "elapsed_sec": 18.13,
+  "error": "HTTPError: HTTP Error 500: Internal Server Error"
+}

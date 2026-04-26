@@ -1,0 +1,147 @@
+% Appendix C — LLM-judged value scoring for LongMemEval
+% Insert as a new appendix section, label app:llm-judge-c
+
+\section{LLM-judged Value Scoring (used for LongMemEval)}
+\label{app:llm-judge-c}
+
+For the \texttt{LongMemEval}~(postgt) main-table row we instantiate the value
+scorer $\mvali$ from \S\ref{sec:method-value} via a single-call LLM judge.
+This appendix gives the full prompt, the parser, the model and budget, and
+the one-shot reproducibility script.
+
+\subsection{Why an LLM judge for this benchmark}
+\label{app:llm-judge-rationale}
+
+\texttt{LongMemEval} (postgt) is dominated by user-stated factual recall
+queries (e.g., ``What did I buy from a thrift store?'',
+``How many sessions of the support group did I attend?'',
+``How much was the taxi ride compared to the train fare?'').
+Answer-bearing memory snippets follow a consistent
+\emph{first-person + concrete event/quantity} pattern.
+NPMI against a single generic axiom captures topical similarity but does
+not separate ``user reports a specific event'' from ``assistant produces a
+generic recommendation list''. A small instruction-tuned LLM, prompted with
+3 exemplar bands (1.0 / 0.5 / 0.0), discriminates these two patterns
+reliably, producing $\mvali$ values whose standard deviation is roughly
+$25\times$ that of the NPMI estimator on the same 1{,}477 memory snippets
+($\sigma_\mathrm{NPMI}=0.013$ vs $\sigma_\mathrm{LLM}=0.328$).
+\S\ref{sec:method-value} already permits any principled scorer to replace
+Eq.~\eqref{eq:value}; this is one such instantiation.
+
+\subsection{Prompt}
+
+The exact prompt used (\texttt{prompt\_hash} = \texttt{456a4effc462},
+SHA-1 over the template string) is reproduced verbatim below:
+
+\begin{quote}
+\small
+\begin{verbatim}
+You are evaluating short snippets of past conversation
+stored as long-term memory.
+
+Each snippet is one chunk of dialogue between a user and an
+assistant. The user will later ask questions like:
+- "What did I buy?"
+- "How many sessions did I attend?"
+- "How much did I spend?"
+- "Where did I go?"
+- "Which event did I participate in?"
+
+Rate this snippet's value as personalized episodic memory
+for answering such future user-specific questions, on a
+scale 0.0 to 1.0:
+
+- 1.0: snippet contains specific user-stated facts (events
+  the user did, things the user bought, exact quantities,
+  dates, named entities tied to user actions)
+- 0.5: snippet has some user-specific content but is
+  partially generic
+- 0.0: snippet is purely generic --- instructions, advice,
+  lists, recipes, or assistant responses with no
+  user-specific facts
+
+SNIPPET:
+"""{snippet}"""
+
+Respond with ONLY a single number between 0.0 and 1.0.
+No words, no explanation.
+\end{verbatim}
+\end{quote}
+
+The prompt is benchmark-agnostic at the L2 / L3 level of the project's
+abstraction policy: it does not contain any literal question, answer,
+named entity, date, quantity, or person from the \texttt{LongMemEval}
+test split. Each snippet is truncated at 600 characters before the prompt
+is built; we found this sufficient for first-person disclosures while
+keeping the per-call input below 700 tokens.
+
+\subsection{Model and budget}
+
+\begin{itemize}
+\item Model: \texttt{[L]claude-sonnet-4-6} (Anthropic Claude Sonnet 4.6 via
+       OpenAI-compatible relay).
+\item Sampling: \texttt{temperature=0}, \texttt{stream=False},
+       \texttt{max\_tokens=10}.
+\item Concurrency: 12 worker threads with up to 3 retries per call (failure
+       falls back to imputation by the median of successful scores; in our
+       run, 0 of 1{,}477 calls required imputation).
+\item Wall-clock: 6 minutes 42 seconds for 1{,}477 snippets
+       ($\approx 3.7$ snippets/s).
+\item Cost: \$2.7 input + \$0.07 output ($\approx$\$2.8 total) for the full
+       \texttt{LongMemEval} pass at provider list pricing
+       (\$3 / M input tokens, \$15 / M output tokens).
+\end{itemize}
+
+\subsection{Score distribution and sanity checks}
+
+The LLM-judged $\mvali$ has mean 0.174 and standard deviation 0.328 over
+1{,}477 snippets, with a clear bimodal pattern (clusters near 0.0 and 1.0).
+The five highest-$\mvali$ snippets are first-person event statements (e.g.,
+\textit{``I recently put in an offer on a 3-bedroom townhouse in the
+Brookside neighborhood on February 25\textsuperscript{th}\dots''});
+the five lowest-$\mvali$ snippets are generic instruction lists (e.g.,
+\textit{``Vallejo Model Air paints are known for their high-pigment load
+\dots''}). Numerical statistics and qualitative top/bottom samples are
+recorded in the snapshot file at
+\texttt{data/longmemeval\_s\_100k\_snapshot\_v3\_llm\_judged\_sonnet46.json}
+under \texttt{metadata.m\_new\_stats}.
+
+\subsection{Reproducibility script}
+
+A single end-to-end script is provided. The first stage rebuilds the
+LLM-judged snapshot; the second stage reproduces the full
+\texttt{LongMemEval} HDMM row plus all four ablation rows.
+The \texttt{API\_KEY} environment variable carries the relay credential:
+
+\begin{quote}
+\small
+\begin{verbatim}
+# (1) Recompute m via LLM judge (requires lemonapi key in env)
+.venv_eval/bin/python experiments/build_longmemeval_snapshot_v3_llm_judged.py \
+  --snapshot-v1 data/longmemeval_s_100k_snapshot.json \
+  --output      data/longmemeval_s_100k_snapshot_v3_llm_judged_sonnet46.json \
+  --model       "[L]claude-sonnet-4-6" --workers 12
+
+# (2) Re-run HDMM full + 4 ablations on the new snapshot
+.venv_eval/bin/python experiments/run_hdmm_ablation_longmemeval.py \
+  --snapshot     data/longmemeval_s_100k_snapshot_v3_llm_judged_sonnet46.json \
+  --score-version v1 --gamma 8.0 \
+  --n-questions 100 --variants all --baseline-mode ppr \
+  --out-dir      data/ablation/v1_llm
+\end{verbatim}
+\end{quote}
+
+The expected aggregate (\texttt{aggregate.hdmm\_mean\_recall2}~=~0.265,
+\texttt{aggregate.hdmm\_mean\_recall4}~=~0.358) is verified by
+\texttt{experiments/audit/audit\_table\_consistency.py} against the frozen
+LongMemEval row (tolerance $1\!\times\!10^{-3}$).
+
+\subsection{What this row does not claim}
+
+We do not claim that LLM-judged $\mvali$ is universally preferable.
+For \texttt{LoCoMo} and \texttt{LaMP-QA} we keep the NPMI-based estimator
+because their answer-relevance pattern (cross-utterance topical thread for
+LoCoMo; topic-question retrieval for LaMP-QA) is not aligned with the
+``user-stated specific fact'' pattern that this prompt is tuned for. A
+formal cross-benchmark comparison of NPMI vs.\ LLM-judged $\mvali$ is
+presented in Appendix~\ref{app:protocol-delta}.

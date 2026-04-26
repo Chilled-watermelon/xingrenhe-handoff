@@ -1,0 +1,50 @@
+# Local OS/editor state
+.DS_Store
+.cursor/
+.cursorignore
+.cursorindexingignore
+.vscode/
+.playwright-mcp/
+.specstory/
+config/
+
+# Local secrets
+.env
+*.env
+!*.env.example
+任务一实验/.env
+任务一实验/openrouter_api_key.txt
+任务一实验/**/openrouter_api_key.txt
+任务一实验/.memos/
+
+# Python runtime artifacts
+__pycache__/
+*.py[cod]
+.venv/
+.venv*/
+任务一实验/.venv/
+任务一实验/.venv*/
+
+# Large local data/runtime outputs
+任务一实验/data/
+任务一实验/outputs/
+任务一实验/tmp/
+任务一实验/logs/
+任务一实验/archive/
+
+# LaTeX build products; keep source, bibliography, PDFs, and bbl files
+*.aux
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# Local handoff archives generated from the repository
+handoff_packages/
+*.zip
+*.tar
+*.tar.gz
+*.tgz

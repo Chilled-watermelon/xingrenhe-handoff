@@ -1,0 +1,8 @@
+{
+  "figure": "figure4_value_scorer_safety",
+  "candidate": 1,
+  "model": "gemini-3-pro-image-preview",
+  "prompt_path": "figures/prompts/figure4_value_scorer_safety_prompt_v30_banana.md",
+  "elapsed_sec": 17.98,
+  "error": "HTTPError: HTTP Error 500: Internal Server Error"
+}

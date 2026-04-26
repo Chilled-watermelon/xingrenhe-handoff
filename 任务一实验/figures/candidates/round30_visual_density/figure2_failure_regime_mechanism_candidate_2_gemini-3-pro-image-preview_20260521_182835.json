@@ -1,0 +1,21 @@
+{
+  "figure": "figure2_failure_regime_mechanism",
+  "candidate": 2,
+  "model": "gemini-3-pro-image-preview",
+  "prompt_path": "figures/prompts/figure2_failure_regime_mechanism_prompt_v30_banana.md",
+  "elapsed_sec": 49.8,
+  "mime": "image/png",
+  "usage": null,
+  "usageMetadata": {
+    "promptTokenCount": 471,
+    "toolUsePromptTokenCount": 0,
+    "candidatesTokenCount": 1120,
+    "totalTokenCount": 1591,
+    "thoughtsTokenCount": 0,
+    "cachedContentTokenCount": 0,
+    "promptTokensDetails": null,
+    "toolUsePromptTokensDetails": null,
+    "candidatesTokensDetails": null
+  },
+  "bytes": 3011096
+}

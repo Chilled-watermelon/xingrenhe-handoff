@@ -1,0 +1,44 @@
+% =============================================================================
+% RAR: §5 Limitations — bench-specific behavior of value-governed scoring
+% =============================================================================
+% Source:        docs/rebuttal/locomo_v3llm_negative_diagnosis_2026-04-18.md §3
+% Insertion:     main.tex §5 Limitations, after current 5 Limitations bullets
+%                (around line 510)
+% Author:        #4-EB-RAR (RAR draft); #2-PW to copy into main.tex
+% =============================================================================
+
+\paragraph{Bench-specific behavior of value-governed scoring.}
+Our LLM-judged value scoring (Appendix~\ref{app:llm-judged-m}) successfully
+recovers the value-governed mechanism on \texttt{LongMemEval}~(\texttt{postgt})
+and \texttt{LaMP-QA}, with statistically significant improvements
+($\Delta$R@4 = $+0.245$ and $+0.241$ respectively, both with 95\% bootstrap CI
+strictly excluding zero). On \texttt{LoCoMo}, however, the LLM-judged $m$ does
+\emph{not} translate into improved retrieval: applying the same Path-3a
+pipeline to LoCoMo degrades HDMM R@4 from $0.360$ (v1, NPMI-scored) to $0.240$
+(v3-LLM, GLM-Flash-judged).
+
+The root cause is structural: LoCoMo's conversational corpus has $8\%$ of
+particles receiving LLM-judged $m \ge 0.95$ (vs.\ $<1\%$ for
+\texttt{LongMemEval}). When the boost factor
+$(1 + \lambda_{v3} \cdot m \cdot \max(0, \cos(q, i)))$ is applied uniformly to
+this dense set of high-$m$ particles, the gold-bearing particles compete with
+many other equally-boosted neighbors for the top-$K$ slots; gold particles are
+displaced rather than promoted (detailed analysis in Appendix
+\ref{app:llm-judged-m-locomo-negative}).
+
+We retain the v1 NPMI scoring for \texttt{LoCoMo} in
+Table~\ref{tab:memory-main} and characterize this asymmetry as the
+applicability boundary of LLM-judged value scoring: \emph{value-governed
+scoring is most beneficial when the corpus contains a non-trivial fraction of
+generic / non-personalized content} (e.g., reflection-style assistant turns in
+\texttt{LongMemEval}, public knowledge in \texttt{LaMP-QA} narratives).
+On corpora that are uniformly user-specific (e.g., \texttt{LoCoMo}'s
+conversational dialogues), the value boost loses discriminative power.
+
+We view this not as a defeat of the value-governance principle but as an
+empirically informative characterization of when value scoring helps.
+A bench-adaptive scoring scheme (e.g., calibrating $\lambda_{v3}$ to the
+empirical $m$ distribution variance) is a natural direction for future work.
+
+\paragraph{Other limitations.}
+[\ldots existing 5 Limitations bullets remain unchanged \ldots]

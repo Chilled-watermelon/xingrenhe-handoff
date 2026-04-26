@@ -1,0 +1,30 @@
+[
+  {
+    "model": "nano-banana-pro-4k",
+    "ok": false,
+    "http_code": 503,
+    "elapsed_sec": 0.92,
+    "error": "{\"error\":{\"code\":\"model_not_found\",\"message\":\"No available channel for model nano-banana-pro-4k under group auto (distributor) (request id: 202605220507493876354418268d9d6Ne5AuggF)\",\"type\":\"new_api_error\"}}"
+  },
+  {
+    "model": "nano-banana-pro",
+    "ok": false,
+    "http_code": 503,
+    "elapsed_sec": 0.5,
+    "error": "{\"error\":{\"code\":\"model_not_found\",\"message\":\"No available channel for model nano-banana-pro under group auto (distributor) (request id: 202605220507498852025108268d9d6LXzi4bZH)\",\"type\":\"new_api_error\"}}"
+  },
+  {
+    "model": "nano-banana-2-4k",
+    "ok": false,
+    "http_code": 503,
+    "elapsed_sec": 0.5,
+    "error": "{\"error\":{\"code\":\"model_not_found\",\"message\":\"No available channel for model nano-banana-2-4k under group auto (distributor) (request id: 202605220507503873067468268d9d6M2efv2uD)\",\"type\":\"new_api_error\"}}"
+  },
+  {
+    "model": "nano-banana-2",
+    "ok": false,
+    "http_code": 503,
+    "elapsed_sec": 0.48,
+    "error": "{\"error\":{\"code\":\"model_not_found\",\"message\":\"No available channel for model nano-banana-2 under group auto (distributor) (request id: 202605220507508777908918268d9d67RUaaqsN)\",\"type\":\"new_api_error\"}}"
+  }
+]

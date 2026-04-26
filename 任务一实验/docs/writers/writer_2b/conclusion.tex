@@ -1,0 +1,32 @@
+% ============================================================
+% OWNER: #2b Writer-2     LAST EDIT: 2026-04-18 16:00
+% Source: docs/writers/writer_2b/conclusion.tex
+% Target slot: replaces current main.tex §6 "Conclusion"
+% (lines ~342-353). Removes 11.6% VVR, 100% Directive Recall Rate,
+% Letta, Zep, Qwen3-235B, all blindspot-era language. Aligns with the
+% claims-freeze one-sentence main claim.
+% ============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented \hdmm{}, a value-governed dynamic memory framework that
+unifies user-relevant memory weighting, time-aware retention,
+geometry-aware graph retrieval, and evidence-triggered revision for
+long-term LLM agents. On a public multi-hop trio
+(\texttt{MuSiQue}, \texttt{2WikiMultihopQA}, \texttt{HotpotQA}) and on
+three long-term and personalized memory benchmarks
+(\texttt{LongMemEval} under the \texttt{postgt} protocol,
+\texttt{LoCoMo}, and \texttt{LaMP-QA}), \hdmm{} consistently improves
+over PPR and a HippoRAG2-style proxy baseline under the same retrieval
+runner. The improvements are reported as same-runner relative gains
+under a disclosed protocol; we do not claim cell-by-cell parity with
+the values reported by \citet{hipporag2}, nor canonical alignment with
+the benchmark-native leaderboards on the extension-only memory rows.
+Taken together, these results suggest that modeling memory as a
+value-governed dynamic state---in which the same per-item value weight
+both anchors retention and biases graph retrieval, and in which
+contradicting evidence is allowed to re-anchor stale items---can
+provide a single principle linking retention, retrieval, and revision
+in long-term LLM agents. We release all evaluation scripts, OpenIE
+artifacts, and per-question retrieval logs to support reproduction
+under the same disclosed runner.

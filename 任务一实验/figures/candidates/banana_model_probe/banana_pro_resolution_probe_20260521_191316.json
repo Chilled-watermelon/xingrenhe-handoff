@@ -1,0 +1,154 @@
+[
+  {
+    "modalities": [
+      "IMAGE"
+    ],
+    "imageSize": "1K",
+    "ok": true,
+    "mime": "image/png",
+    "dimensions": [
+      2048,
+      2048
+    ],
+    "bytes": 4223852,
+    "elapsed_sec": 34.47,
+    "finishReasons": [
+      "STOP"
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 25,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 1120,
+      "totalTokenCount": 1145,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    }
+  },
+  {
+    "modalities": [
+      "IMAGE"
+    ],
+    "imageSize": "2K",
+    "ok": true,
+    "mime": "image/jpeg",
+    "dimensions": [
+      1376,
+      768
+    ],
+    "bytes": 476818,
+    "elapsed_sec": 19.44,
+    "finishReasons": [
+      "STOP"
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 25,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 1443,
+      "totalTokenCount": 1468,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    }
+  },
+  {
+    "modalities": [
+      "IMAGE"
+    ],
+    "imageSize": "4K",
+    "ok": true,
+    "mime": "image/jpeg",
+    "dimensions": [
+      1376,
+      768
+    ],
+    "bytes": 364522,
+    "elapsed_sec": 28.42,
+    "finishReasons": [
+      "STOP"
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 25,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 1521,
+      "totalTokenCount": 1546,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    }
+  },
+  {
+    "modalities": [
+      "TEXT",
+      "IMAGE"
+    ],
+    "imageSize": "1K",
+    "ok": true,
+    "mime": "image/jpeg",
+    "dimensions": [
+      1376,
+      768
+    ],
+    "bytes": 173833,
+    "elapsed_sec": 20.87,
+    "finishReasons": [
+      "STOP"
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 25,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 1487,
+      "totalTokenCount": 1512,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    }
+  },
+  {
+    "modalities": [
+      "TEXT",
+      "IMAGE"
+    ],
+    "imageSize": "2K",
+    "ok": true,
+    "mime": "image/png",
+    "dimensions": [
+      2048,
+      2048
+    ],
+    "bytes": 2443549,
+    "elapsed_sec": 30.13,
+    "finishReasons": [
+      "STOP"
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 25,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 1120,
+      "totalTokenCount": 1145,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    }
+  },
+  {
+    "modalities": [
+      "TEXT",
+      "IMAGE"
+    ],
+    "imageSize": "4K",
+    "ok": false,
+    "http_code": 403,
+    "error": "{\"error\":{\"message\":\"预扣费额度失败, 用户剩余额度: 🍭0.000882, 需要预扣费额度: 🍭0.001000 (request id: 202605211113162499516798268d9d6jmqp0l2w)\",\"type\":\"new_api_error\",\"param\":\"\",\"code\":\"insufficient_user_quota\"}}"
+  }
+]

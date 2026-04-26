@@ -1,0 +1,17 @@
+% Append after the existing §3.2 paragraph that defines m_i = max NPMI.
+% Insert at the END of subsection {Value scoring} (sec:method-value),
+% just before the §3.3 {Time-aware retention} subsection.
+
+In addition to the NPMI-based estimator of Eq.~\eqref{eq:value}, $\mvali$ may
+be supplied by any other principled per-memory scorer that returns values in
+$[0, 1]$. In our \texttt{LongMemEval} main-table experiments we use a
+\emph{one-shot LLM judge}: a single API call per memory instructs a small
+instruction-tuned model to rate the snippet's value as personalized episodic
+memory on a $[0, 1]$ scale. The full prompt, score parser, and reproducibility
+script are released in Appendix~\ref{app:llm-judge-c}. We chose this
+LLM-judged variant for the \texttt{LongMemEval} (postgt) row because the
+benchmark specifically targets \emph{user-stated} factual recall, where a
+language model's semantic understanding of ``user reports a specific event /
+purchase / quantity'' aligns more reliably than corpus-level NPMI. The rest
+of the framework, including the geometry of \S\ref{sec:method-retrieval} and
+the revision step of \S\ref{sec:method-revision}, is left unchanged.

@@ -1,0 +1,139 @@
+\begin{thebibliography}{17}
+\providecommand{\natexlab}[1]{#1}
+
+\bibitem[{Chhikara et~al.(2025)Chhikara, Khant, Aryan, Singh, and Yadav}]{mem0}
+Prateek Chhikara, Dev Khant, Saket Aryan, Taranjeet Singh, and Deshraj Yadav.
+  2025.
+\newblock \href {https://arxiv.org/abs/2504.19413} {{Mem0}: Building
+  production-ready {AI} agents with scalable long-term memory}.
+\newblock \emph{arXiv preprint arXiv:2504.19413}.
+
+\bibitem[{Edge et~al.(2024)Edge, Trinh, Cheng, Bradley, Chao, Mody, Truitt, and
+  Larson}]{graphrag}
+Darren Edge, Ha~Trinh, Newman Cheng, Joshua Bradley, Alex Chao, Apurva Mody,
+  Steven Truitt, and Jonathan Larson. 2024.
+\newblock \href {https://arxiv.org/abs/2404.16130} {From local to global: A
+  {GraphRAG} approach to query-focused summarization}.
+
+\bibitem[{Ganea et~al.(2018)Ganea, B{\'e}cigneul, and
+  Hofmann}]{ganea2018hyperbolic}
+Octavian-Eugen Ganea, Gary B{\'e}cigneul, and Thomas Hofmann. 2018.
+\newblock Hyperbolic neural networks.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~31.
+
+\bibitem[{Guti{\'e}rrez et~al.(2024)Guti{\'e}rrez, Shu, Gu, Yasunaga, and
+  Su}]{hipporag}
+Bernal~Jim{\'e}nez Guti{\'e}rrez, Yiheng Shu, Yu~Gu, Michihiro Yasunaga, and
+  Yu~Su. 2024.
+\newblock \href {https://arxiv.org/abs/2405.14831} {{HippoRAG}:
+  Neurobiologically inspired long-term memory for large language models}.
+\newblock In \emph{Advances in Neural Information Processing Systems}.
+\newblock ArXiv:2405.14831.
+
+\bibitem[{Guti{\'e}rrez et~al.(2025)Guti{\'e}rrez, Shu, Qi, Zhou, and
+  Su}]{hipporag2}
+Bernal~Jim{\'e}nez Guti{\'e}rrez, Yiheng Shu, Weijian Qi, Sizhe Zhou, and
+  Yu~Su. 2025.
+\newblock \href {https://arxiv.org/abs/2502.14802} {From {RAG} to memory:
+  Non-parametric continual learning for large language models}.
+\newblock \emph{arXiv preprint arXiv:2502.14802}.
+
+\bibitem[{Ho et~al.(2020)Ho, Duong~Nguyen, Sugawara, and Aizawa}]{twowiki}
+Xanh Ho, Anh-Khoa Duong~Nguyen, Saku Sugawara, and Akiko Aizawa. 2020.
+\newblock \href {https://aclanthology.org/2020.coling-main.580/} {Constructing
+  a multi-hop {QA} dataset for comprehensive evaluation of reasoning steps}.
+\newblock In \emph{Proceedings of the 28th International Conference on
+  Computational Linguistics (COLING)}, pages 6609--6625.
+
+\bibitem[{Kang et~al.(2025)Kang, Ji, Zhao, and Bai}]{memoryos}
+Jiazheng Kang, Mingming Ji, Zhe Zhao, and Ting Bai. 2025.
+\newblock \href {https://aclanthology.org/2025.emnlp-main.1318/} {Memory {OS}
+  of {AI} agent}.
+\newblock In \emph{Proceedings of the 2025 Conference on Empirical Methods in
+  Natural Language Processing (EMNLP)}.
+
+\bibitem[{Kim et~al.(2025)Kim, Hwang, Kim, Park, and Choi}]{regraphrag}
+Soohyeong Kim, Seok~Jun Hwang, JungHyoun Kim, Jeonghyeon Park, and Yong~Suk
+  Choi. 2025.
+\newblock \href {https://aclanthology.org/2025.findings-emnlp.290/}
+  {{ReGraphRAG}: Reorganizing fragmented knowledge graphs for multi-perspective
+  retrieval-augmented generation}.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  EMNLP 2025}.
+
+\bibitem[{Maharana et~al.(2024)Maharana, Lee, Tulyakov, Bansal, Barbieri, and
+  Fang}]{locomo}
+Adyasha Maharana, Dong-Ho Lee, Sergey Tulyakov, Mohit Bansal, Francesco
+  Barbieri, and Yuwei Fang. 2024.
+\newblock \href {https://arxiv.org/abs/2402.17753} {Evaluating very long-term
+  conversational memory of {LLM} agents}.
+\newblock In \emph{Proceedings of the 62nd Annual Meeting of the Association
+  for Computational Linguistics (ACL)}.
+\newblock ArXiv:2402.17753.
+
+\bibitem[{Nickel and Kiela(2017)}]{nickel2017poincare}
+Maximilian Nickel and Douwe Kiela. 2017.
+\newblock Poincar{\'e} embeddings for learning hierarchical representations.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~30.
+
+\bibitem[{Packer et~al.(2023)Packer, Wooders, Lin, Fang, Patil, Stoica, and
+  Gonzalez}]{memgpt}
+Charles Packer, Sarah Wooders, Kevin Lin, Vivian Fang, Shishir~G. Patil, Ion
+  Stoica, and Joseph~E. Gonzalez. 2023.
+\newblock \href {https://arxiv.org/abs/2310.08560} {{MemGPT}: Towards {LLMs} as
+  operating systems}.
+\newblock In \emph{arXiv preprint arXiv:2310.08560}.
+
+\bibitem[{Salemi and Zamani(2025)}]{lampqa}
+Alireza Salemi and Hamed Zamani. 2025.
+\newblock \href {https://arxiv.org/abs/2506.00137} {{LaMP-QA}: A benchmark for
+  personalized long-form question answering}.
+\newblock In \emph{Proceedings of the 2025 Conference on Empirical Methods in
+  Natural Language Processing (EMNLP)}.
+\newblock ArXiv:2506.00137.
+
+\bibitem[{Trivedi et~al.(2022)Trivedi, Balasubramanian, Khot, and
+  Sabharwal}]{musique}
+Harsh Trivedi, Niranjan Balasubramanian, Tushar Khot, and Ashish Sabharwal.
+  2022.
+\newblock \href {https://aclanthology.org/2022.tacl-1.31/} {{MuSiQue}: Multihop
+  questions via single-hop question composition}.
+\newblock \emph{Transactions of the Association for Computational Linguistics
+  (TACL)}, 10:539--554.
+
+\bibitem[{Wang and Han(2025)}]{proprag}
+Jingjin Wang and Jiawei Han. 2025.
+\newblock \href {https://aclanthology.org/2025.emnlp-main.317/} {{PropRAG}:
+  Guiding retrieval with beam search over proposition paths}.
+\newblock In \emph{Proceedings of the 2025 Conference on Empirical Methods in
+  Natural Language Processing (EMNLP)}.
+
+\bibitem[{Wu et~al.(2025)Wu, Wang, Yu, Zhang, Chang, and Yu}]{longmemeval}
+Di~Wu, Hongwei Wang, Wenhao Yu, Yunsheng Zhang, Kai-Wei Chang, and Dong Yu.
+  2025.
+\newblock \href {https://arxiv.org/abs/2410.10813} {{LongMemEval}: Benchmarking
+  chat assistants on long-term interactive memory}.
+\newblock In \emph{The Thirteenth International Conference on Learning
+  Representations (ICLR)}.
+\newblock ArXiv:2410.10813.
+
+\bibitem[{Yang et~al.(2018)Yang, Qi, Zhang, Bengio, Cohen, Salakhutdinov, and
+  Manning}]{hotpotqa}
+Zhilin Yang, Peng Qi, Saizheng Zhang, Yoshua Bengio, William~W. Cohen, Ruslan
+  Salakhutdinov, and Christopher~D. Manning. 2018.
+\newblock \href {https://aclanthology.org/D18-1259/} {{HotpotQA}: A dataset for
+  diverse, explainable multi-hop question answering}.
+\newblock In \emph{Proceedings of the 2018 Conference on Empirical Methods in
+  Natural Language Processing (EMNLP)}.
+
+\bibitem[{Zhong et~al.(2024)Zhong, Guo, Gao, Ye, and Wang}]{memorybank}
+Wanjun Zhong, Lianghong Guo, Qiqi Gao, He~Ye, and Yanlin Wang. 2024.
+\newblock \href {https://arxiv.org/abs/2305.10250} {{MemoryBank}: Enhancing
+  large language models with long-term memory}.
+\newblock In \emph{Proceedings of the AAAI Conference on Artificial
+  Intelligence}.
+\newblock ArXiv:2305.10250.
+
+\end{thebibliography}

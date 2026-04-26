@@ -1,0 +1,5 @@
+d437bfb1805278b81e20c82357ed3f7d90f14901
+# OSU-NLP-Group/HippoRAG @ shallow clone date 2026-04-14
+# After re-clone: git fetch && git checkout d437bfb1805278b81e20c82357ed3f7d90f14901
+# Optional: git apply patches/hipporag2_osu/lazy_heavy_llm_imports.patch
+# (enables `import hipporag` without installing vllm when only OpenAI online OpenIE is used)

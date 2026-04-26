@@ -1,0 +1,200 @@
+[
+  {
+    "figure": "figure2_failure_regime_mechanism",
+    "candidate": 1,
+    "model": "gemini-3-pro-image-preview",
+    "prompt_path": "figures/prompts/figure2_failure_regime_mechanism_prompt_v30_banana.md",
+    "elapsed_sec": 27.1,
+    "mime": "image/jpeg",
+    "usage": null,
+    "usageMetadata": {
+      "promptTokenCount": 706,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 2322,
+      "totalTokenCount": 3028,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    },
+    "bytes": 461702,
+    "image_path": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/round30_visual_density/figure2_failure_regime_mechanism_candidate_1_gemini-3-pro-image-preview_20260521_182835.jpg"
+  },
+  {
+    "figure": "figure2_failure_regime_mechanism",
+    "candidate": 2,
+    "model": "gemini-3-pro-image-preview",
+    "prompt_path": "figures/prompts/figure2_failure_regime_mechanism_prompt_v30_banana.md",
+    "elapsed_sec": 49.8,
+    "mime": "image/png",
+    "usage": null,
+    "usageMetadata": {
+      "promptTokenCount": 471,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 1120,
+      "totalTokenCount": 1591,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    },
+    "bytes": 3011096,
+    "image_path": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/round30_visual_density/figure2_failure_regime_mechanism_candidate_2_gemini-3-pro-image-preview_20260521_182835.png"
+  },
+  {
+    "figure": "figure2_failure_regime_mechanism",
+    "candidate": 3,
+    "model": "gemini-3-pro-image-preview",
+    "prompt_path": "figures/prompts/figure2_failure_regime_mechanism_prompt_v30_banana.md",
+    "elapsed_sec": 29.2,
+    "mime": "image/jpeg",
+    "usage": null,
+    "usageMetadata": {
+      "promptTokenCount": 706,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 2364,
+      "totalTokenCount": 3070,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    },
+    "bytes": 436061,
+    "image_path": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/round30_visual_density/figure2_failure_regime_mechanism_candidate_3_gemini-3-pro-image-preview_20260521_182835.jpg"
+  },
+  {
+    "figure": "figure3_evidence_boundary_map",
+    "candidate": 1,
+    "model": "gemini-3-pro-image-preview",
+    "prompt_path": "figures/prompts/figure3_evidence_boundary_map_prompt_v30_banana.md",
+    "elapsed_sec": 26.46,
+    "mime": "image/jpeg",
+    "usage": null,
+    "usageMetadata": {
+      "promptTokenCount": 601,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 2233,
+      "totalTokenCount": 2834,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    },
+    "bytes": 456953,
+    "image_path": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/round30_visual_density/figure3_evidence_boundary_map_candidate_1_gemini-3-pro-image-preview_20260521_182835.jpg"
+  },
+  {
+    "figure": "figure3_evidence_boundary_map",
+    "candidate": 2,
+    "model": "gemini-3-pro-image-preview",
+    "prompt_path": "figures/prompts/figure3_evidence_boundary_map_prompt_v30_banana.md",
+    "elapsed_sec": 51.07,
+    "mime": "image/png",
+    "usage": null,
+    "usageMetadata": {
+      "promptTokenCount": 311,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 1120,
+      "totalTokenCount": 1431,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    },
+    "bytes": 3641107,
+    "image_path": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/round30_visual_density/figure3_evidence_boundary_map_candidate_2_gemini-3-pro-image-preview_20260521_182835.png"
+  },
+  {
+    "figure": "figure3_evidence_boundary_map",
+    "candidate": 3,
+    "model": "gemini-3-pro-image-preview",
+    "prompt_path": "figures/prompts/figure3_evidence_boundary_map_prompt_v30_banana.md",
+    "elapsed_sec": 28.92,
+    "mime": "image/jpeg",
+    "usage": null,
+    "usageMetadata": {
+      "promptTokenCount": 601,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 2190,
+      "totalTokenCount": 2791,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    },
+    "bytes": 561911,
+    "image_path": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/round30_visual_density/figure3_evidence_boundary_map_candidate_3_gemini-3-pro-image-preview_20260521_182835.jpg"
+  },
+  {
+    "figure": "figure4_value_scorer_safety",
+    "candidate": 1,
+    "model": "gemini-3-pro-image-preview",
+    "prompt_path": "figures/prompts/figure4_value_scorer_safety_prompt_v30_banana.md",
+    "elapsed_sec": 26.6,
+    "mime": "image/jpeg",
+    "usage": null,
+    "usageMetadata": {
+      "promptTokenCount": 474,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 2042,
+      "totalTokenCount": 2516,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    },
+    "bytes": 443895,
+    "image_path": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/round30_visual_density/figure4_value_scorer_safety_candidate_1_gemini-3-pro-image-preview_20260521_182835.jpg"
+  },
+  {
+    "figure": "figure4_value_scorer_safety",
+    "candidate": 2,
+    "model": "gemini-3-pro-image-preview",
+    "prompt_path": "figures/prompts/figure4_value_scorer_safety_prompt_v30_banana.md",
+    "elapsed_sec": 67.95,
+    "mime": "image/png",
+    "usage": null,
+    "usageMetadata": {
+      "promptTokenCount": 302,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 1120,
+      "totalTokenCount": 1422,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    },
+    "bytes": 2826974,
+    "image_path": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/round30_visual_density/figure4_value_scorer_safety_candidate_2_gemini-3-pro-image-preview_20260521_182835.png"
+  },
+  {
+    "figure": "figure4_value_scorer_safety",
+    "candidate": 3,
+    "model": "gemini-3-pro-image-preview",
+    "prompt_path": "figures/prompts/figure4_value_scorer_safety_prompt_v30_banana.md",
+    "elapsed_sec": 28.45,
+    "mime": "image/jpeg",
+    "usage": null,
+    "usageMetadata": {
+      "promptTokenCount": 474,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 1989,
+      "totalTokenCount": 2463,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    },
+    "bytes": 452429,
+    "image_path": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/round30_visual_density/figure4_value_scorer_safety_candidate_3_gemini-3-pro-image-preview_20260521_182835.jpg"
+  }
+]

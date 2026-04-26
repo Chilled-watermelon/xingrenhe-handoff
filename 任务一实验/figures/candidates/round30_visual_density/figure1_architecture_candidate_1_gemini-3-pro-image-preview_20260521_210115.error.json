@@ -1,0 +1,11 @@
+{
+  "figure": "figure1_architecture",
+  "candidate": 1,
+  "model": "gemini-3-pro-image-preview",
+  "model_alias": "Nano Banana Pro",
+  "prompt_path": "figures/prompts/figure1_architecture_prompt_v31_topconf_iterative.md",
+  "requested_image_size": "4K",
+  "requested_aspect_ratio": "16:9",
+  "elapsed_sec": 16.79,
+  "error": "HTTPError: HTTP Error 403: Forbidden"
+}

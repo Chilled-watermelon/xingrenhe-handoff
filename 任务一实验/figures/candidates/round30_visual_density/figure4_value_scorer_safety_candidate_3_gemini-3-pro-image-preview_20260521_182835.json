@@ -1,0 +1,21 @@
+{
+  "figure": "figure4_value_scorer_safety",
+  "candidate": 3,
+  "model": "gemini-3-pro-image-preview",
+  "prompt_path": "figures/prompts/figure4_value_scorer_safety_prompt_v30_banana.md",
+  "elapsed_sec": 28.45,
+  "mime": "image/jpeg",
+  "usage": null,
+  "usageMetadata": {
+    "promptTokenCount": 474,
+    "toolUsePromptTokenCount": 0,
+    "candidatesTokenCount": 1989,
+    "totalTokenCount": 2463,
+    "thoughtsTokenCount": 0,
+    "cachedContentTokenCount": 0,
+    "promptTokensDetails": null,
+    "toolUsePromptTokensDetails": null,
+    "candidatesTokensDetails": null
+  },
+  "bytes": 452429
+}

@@ -1,0 +1,262 @@
+{
+  "summary": {
+    "n": 12,
+    "main_figures_avg": 4.08,
+    "main_tables_avg": 3.92,
+    "main_total_avg": 8,
+    "full_figures_avg": 11.83,
+    "full_tables_avg": 10.5,
+    "full_total_avg": 22.33
+  },
+  "results": [
+    {
+      "paper": "Infini-gram mini (Best Paper)",
+      "url": "https://aclanthology.org/2025.emnlp-main.1268.pdf",
+      "pages": 26,
+      "main_figures": 3,
+      "main_tables": 4,
+      "full_figures": 13,
+      "full_tables": 7,
+      "main_figure_nums": [
+        "1",
+        "2",
+        "3"
+      ],
+      "main_table_nums": [
+        "1",
+        "2",
+        "3",
+        "7"
+      ]
+    },
+    {
+      "paper": "LingGym (Outstanding)",
+      "url": "https://aclanthology.org/2025.emnlp-main.69.pdf",
+      "pages": 27,
+      "main_figures": 8,
+      "main_tables": 4,
+      "full_figures": 8,
+      "full_tables": 11,
+      "main_figure_nums": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "main_table_nums": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "paper": "Mind the Value-Action Gap (Outstanding)",
+      "url": "https://aclanthology.org/2025.emnlp-main.154.pdf",
+      "pages": 22,
+      "main_figures": 6,
+      "main_tables": 9,
+      "full_figures": 18,
+      "full_tables": 15,
+      "main_figure_nums": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "main_table_nums": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "13",
+        "15"
+      ]
+    },
+    {
+      "paper": "DiscoSG (Outstanding)",
+      "url": "https://aclanthology.org/2025.emnlp-main.398.pdf",
+      "pages": 26,
+      "main_figures": 0,
+      "main_tables": 6,
+      "full_figures": 12,
+      "full_tables": 9,
+      "main_figure_nums": [],
+      "main_table_nums": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    {
+      "paper": "Generative or Discriminative (Outstanding)",
+      "url": "https://aclanthology.org/2025.emnlp-main.486.pdf",
+      "pages": 23,
+      "main_figures": 4,
+      "main_tables": 3,
+      "full_figures": 12,
+      "full_tables": 6,
+      "main_figure_nums": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "main_table_nums": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "paper": "Measuring CoT Faithfulness (Outstanding)",
+      "url": "https://aclanthology.org/2025.emnlp-main.504.pdf",
+      "pages": 26,
+      "main_figures": 5,
+      "main_tables": 3,
+      "full_figures": 11,
+      "full_tables": 11,
+      "main_figure_nums": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "main_table_nums": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "paper": "MiCRo (Outstanding)",
+      "url": "https://aclanthology.org/2025.emnlp-main.882.pdf",
+      "pages": 17,
+      "main_figures": 4,
+      "main_tables": 4,
+      "full_figures": 6,
+      "full_tables": 12,
+      "main_figure_nums": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "main_table_nums": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "paper": "InterIDEAS (Best Theme)",
+      "url": "https://aclanthology.org/2025.emnlp-main.1180.pdf",
+      "pages": 22,
+      "main_figures": 0,
+      "main_tables": 0,
+      "full_figures": 14,
+      "full_tables": 7,
+      "main_figure_nums": [],
+      "main_table_nums": []
+    },
+    {
+      "paper": "Causal Interventions (Outstanding)",
+      "url": "https://aclanthology.org/2025.emnlp-main.1271.pdf",
+      "pages": 22,
+      "main_figures": 6,
+      "main_tables": 2,
+      "full_figures": 21,
+      "full_tables": 10,
+      "main_figure_nums": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "main_table_nums": [
+        "1",
+        "2"
+      ]
+    },
+    {
+      "paper": "Random Dimension Removal (People Choice)",
+      "url": "https://aclanthology.org/2025.emnlp-main.1410.pdf",
+      "pages": 22,
+      "main_figures": 6,
+      "main_tables": 3,
+      "full_figures": 13,
+      "full_tables": 6,
+      "main_figure_nums": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "main_table_nums": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "paper": "AccessEval (Social Impact)",
+      "url": "https://aclanthology.org/2025.emnlp-main.1653.pdf",
+      "pages": 27,
+      "main_figures": 4,
+      "main_tables": 5,
+      "full_figures": 11,
+      "full_tables": 19,
+      "main_figure_nums": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "main_table_nums": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    {
+      "paper": "Autoformalization in the Wild (Best Resource)",
+      "url": "https://aclanthology.org/2025.emnlp-main.90.pdf",
+      "pages": 19,
+      "main_figures": 3,
+      "main_tables": 4,
+      "full_figures": 3,
+      "full_tables": 13,
+      "main_figure_nums": [
+        "1",
+        "2",
+        "3"
+      ],
+      "main_table_nums": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    }
+  ]
+}

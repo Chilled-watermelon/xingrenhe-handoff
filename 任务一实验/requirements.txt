@@ -1,0 +1,13 @@
+torch
+scipy
+numpy
+mlx
+mlx-lm
+openai
+tqdm
+spacy
+sentence-transformers
+fastcoref
+rank_bm25
+FlagEmbedding
+

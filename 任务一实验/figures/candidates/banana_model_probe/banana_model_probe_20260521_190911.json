@@ -1,0 +1,177 @@
+[
+  {
+    "model": "nano-banana-pro-4k",
+    "listed_in_v1_models": false,
+    "requested_image_size": "4K",
+    "requested_aspect_ratio": "16:9",
+    "ok": false,
+    "elapsed_sec": 0.49,
+    "error_type": "HTTPError",
+    "http_code": 503,
+    "error": "{\"error\":{\"code\":\"model_not_found\",\"message\":\"No available channel for model nano-banana-pro-4k under group auto (distributor) (request id: 202605211108094811224898268d9d6746tQBV6)\",\"type\":\"new_api_error\"}}"
+  },
+  {
+    "model": "nano-banana-pro",
+    "listed_in_v1_models": false,
+    "requested_image_size": "4K",
+    "requested_aspect_ratio": "16:9",
+    "ok": false,
+    "elapsed_sec": 0.48,
+    "error_type": "HTTPError",
+    "http_code": 503,
+    "error": "{\"error\":{\"code\":\"model_not_found\",\"message\":\"No available channel for model nano-banana-pro under group auto (distributor) (request id: 202605211108099663563868268d9d62HNXsAFx)\",\"type\":\"new_api_error\"}}"
+  },
+  {
+    "model": "nano-banana-2-4k",
+    "listed_in_v1_models": false,
+    "requested_image_size": "4K",
+    "requested_aspect_ratio": "16:9",
+    "ok": false,
+    "elapsed_sec": 0.48,
+    "error_type": "HTTPError",
+    "http_code": 503,
+    "error": "{\"error\":{\"code\":\"model_not_found\",\"message\":\"No available channel for model nano-banana-2-4k under group auto (distributor) (request id: 202605211108104444226478268d9d6iFPLoM8T)\",\"type\":\"new_api_error\"}}"
+  },
+  {
+    "model": "nano-banana-2",
+    "listed_in_v1_models": false,
+    "requested_image_size": "4K",
+    "requested_aspect_ratio": "16:9",
+    "ok": false,
+    "elapsed_sec": 0.48,
+    "error_type": "HTTPError",
+    "http_code": 503,
+    "error": "{\"error\":{\"code\":\"model_not_found\",\"message\":\"No available channel for model nano-banana-2 under group auto (distributor) (request id: 202605211108109227680958268d9d6wc7zd9ys)\",\"type\":\"new_api_error\"}}"
+  },
+  {
+    "model": "gemini-3-pro-image-preview",
+    "listed_in_v1_models": true,
+    "requested_image_size": "4K",
+    "requested_aspect_ratio": "16:9",
+    "ok": true,
+    "elapsed_sec": 19.01,
+    "mime": "image/jpeg",
+    "bytes": 76169,
+    "dimensions": [
+      1376,
+      768
+    ],
+    "sha256_16": "b6b2db1779ba65fa",
+    "probe_image": "figures/candidates/banana_model_probe/probe_gemini-3-pro-image-preview_b6b2db1779ba65fa.jpg",
+    "finish_reasons": [
+      "STOP"
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 44,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 1419,
+      "totalTokenCount": 1463,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    }
+  },
+  {
+    "model": "gemini-3-pro-image",
+    "listed_in_v1_models": false,
+    "requested_image_size": "4K",
+    "requested_aspect_ratio": "16:9",
+    "ok": false,
+    "elapsed_sec": 0.53,
+    "error_type": "HTTPError",
+    "http_code": 503,
+    "error": "{\"error\":{\"code\":\"model_not_found\",\"message\":\"No available channel for model gemini-3-pro-image under group auto (distributor) (request id: 202605211108304553202648268d9d6EMHT8Gzw)\",\"type\":\"new_api_error\"}}"
+  },
+  {
+    "model": "gemini-3.1-flash-image-preview",
+    "listed_in_v1_models": true,
+    "requested_image_size": "4K",
+    "requested_aspect_ratio": "16:9",
+    "ok": true,
+    "elapsed_sec": 26.32,
+    "mime": "image/jpeg",
+    "bytes": 290133,
+    "dimensions": [
+      1376,
+      768
+    ],
+    "sha256_16": "6d6769258adfab50",
+    "probe_image": "figures/candidates/banana_model_probe/probe_gemini-3.1-flash-image-preview_6d6769258adfab50.jpg",
+    "finish_reasons": [
+      "STOP"
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 44,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 1564,
+      "totalTokenCount": 1608,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    }
+  },
+  {
+    "model": "gemini-2.5-flash-image",
+    "listed_in_v1_models": true,
+    "requested_image_size": "4K",
+    "requested_aspect_ratio": "16:9",
+    "ok": true,
+    "elapsed_sec": 7.68,
+    "mime": "image/png",
+    "bytes": 442621,
+    "dimensions": [
+      1024,
+      1024
+    ],
+    "sha256_16": "118e1b650edebb5d",
+    "probe_image": "figures/candidates/banana_model_probe/probe_gemini-2.5-flash-image_118e1b650edebb5d.png",
+    "finish_reasons": [
+      "STOP"
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 44,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 1290,
+      "totalTokenCount": 1334,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    }
+  },
+  {
+    "model": "gemini-2.5-flash-image-preview",
+    "listed_in_v1_models": true,
+    "requested_image_size": "4K",
+    "requested_aspect_ratio": "16:9",
+    "ok": true,
+    "elapsed_sec": 7.05,
+    "mime": "image/png",
+    "bytes": 283962,
+    "dimensions": [
+      1024,
+      1024
+    ],
+    "sha256_16": "7a79a64fd614ffa4",
+    "probe_image": "figures/candidates/banana_model_probe/probe_gemini-2.5-flash-image-preview_7a79a64fd614ffa4.png",
+    "finish_reasons": [
+      "STOP"
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 44,
+      "toolUsePromptTokenCount": 0,
+      "candidatesTokenCount": 1305,
+      "totalTokenCount": 1349,
+      "thoughtsTokenCount": 0,
+      "cachedContentTokenCount": 0,
+      "promptTokensDetails": null,
+      "toolUsePromptTokensDetails": null,
+      "candidatesTokensDetails": null
+    }
+  }
+]

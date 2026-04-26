@@ -1,0 +1,74 @@
+[
+  {
+    "file": "figure2_failure_regime_mechanism_candidate_1_gemini-3-pro-image-preview_20260521_182835.jpg",
+    "dimensions": [
+      1376,
+      768
+    ],
+    "bytes": 461702
+  },
+  {
+    "file": "figure2_failure_regime_mechanism_candidate_2_gemini-3-pro-image-preview_20260521_182835.png",
+    "dimensions": [
+      2048,
+      2048
+    ],
+    "bytes": 3011096
+  },
+  {
+    "file": "figure2_failure_regime_mechanism_candidate_3_gemini-3-pro-image-preview_20260521_182835.jpg",
+    "dimensions": [
+      1376,
+      768
+    ],
+    "bytes": 436061
+  },
+  {
+    "file": "figure3_evidence_boundary_map_candidate_1_gemini-3-pro-image-preview_20260521_182835.jpg",
+    "dimensions": [
+      1376,
+      768
+    ],
+    "bytes": 456953
+  },
+  {
+    "file": "figure3_evidence_boundary_map_candidate_2_gemini-3-pro-image-preview_20260521_182835.png",
+    "dimensions": [
+      2048,
+      2048
+    ],
+    "bytes": 3641107
+  },
+  {
+    "file": "figure3_evidence_boundary_map_candidate_3_gemini-3-pro-image-preview_20260521_182835.jpg",
+    "dimensions": [
+      1376,
+      768
+    ],
+    "bytes": 561911
+  },
+  {
+    "file": "figure4_value_scorer_safety_candidate_1_gemini-3-pro-image-preview_20260521_182835.jpg",
+    "dimensions": [
+      1376,
+      768
+    ],
+    "bytes": 443895
+  },
+  {
+    "file": "figure4_value_scorer_safety_candidate_2_gemini-3-pro-image-preview_20260521_182835.png",
+    "dimensions": [
+      2048,
+      2048
+    ],
+    "bytes": 2826974
+  },
+  {
+    "file": "figure4_value_scorer_safety_candidate_3_gemini-3-pro-image-preview_20260521_182835.jpg",
+    "dimensions": [
+      1376,
+      768
+    ],
+    "bytes": 452429
+  }
+]

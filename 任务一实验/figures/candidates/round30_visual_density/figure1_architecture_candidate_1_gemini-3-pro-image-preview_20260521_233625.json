@@ -1,0 +1,30 @@
+{
+  "figure": "figure1_architecture",
+  "candidate": 1,
+  "model": "gemini-3-pro-image-preview",
+  "model_alias": "Nano Banana Pro",
+  "prompt_path": "figures/prompts/figure1_architecture_prompt_v32_no_duplicate_titles.md",
+  "requested_image_size": "4K",
+  "requested_aspect_ratio": "16:9",
+  "elapsed_sec": 31.27,
+  "mime": "image/jpeg",
+  "dimensions": [
+    1376,
+    768
+  ],
+  "min_long_edge": 3000,
+  "resolution_pass": false,
+  "usage": null,
+  "usageMetadata": {
+    "promptTokenCount": 1047,
+    "toolUsePromptTokenCount": 0,
+    "candidatesTokenCount": 2293,
+    "totalTokenCount": 3340,
+    "thoughtsTokenCount": 0,
+    "cachedContentTokenCount": 0,
+    "promptTokensDetails": null,
+    "toolUsePromptTokensDetails": null,
+    "candidatesTokensDetails": null
+  },
+  "bytes": 416595
+}

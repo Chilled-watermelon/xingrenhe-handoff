@@ -1,0 +1,28 @@
+[
+  {
+    "model": "nano-banana-2-4k",
+    "ok": true,
+    "prompt_version": "v23_topconf_banana",
+    "retry_without_size": false,
+    "listed_model_price_rmb_estimate": 0.2,
+    "elapsed_sec": 47.03,
+    "url": "https://webstatic.aiproxy.vip/output/20260516/97423/170fa3a2-85b7-46ad-9b1c-4b2da4c97173.jpg",
+    "candidate_path": "/Users/ginger/Desktop/02_论文项目与论文工厂/01_当前论文项目/杏仁核/任务一实验/figures/candidates/figure1_v23_topconf_nano-banana-2-4k_2026-05-16.png",
+    "desktop_path": "/Users/ginger/Desktop/figure1_v23_topconf_nano-banana-2-4k_2026-05-16.png",
+    "bytes": 7361875,
+    "usage": {
+      "prompt_tokens": 1363,
+      "completion_tokens": 3371,
+      "total_tokens": 4734,
+      "input_tokens": 1363,
+      "output_tokens": 3371
+    }
+  },
+  {
+    "model": "nano-banana-pro-4k",
+    "ok": false,
+    "listed_model_price_rmb_estimate": 0.4,
+    "error_type": "RemoteDisconnected",
+    "error": "Remote end closed connection without response"
+  }
+]

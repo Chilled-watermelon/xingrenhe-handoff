@@ -1,0 +1,30 @@
+{
+  "figure": "figure1_architecture",
+  "candidate": "reference_redraw_1",
+  "model": "gemini-3-pro-image-preview",
+  "model_alias": "Nano Banana Pro",
+  "reference_image": "figures/candidates/round30_visual_density/figure1_architecture_candidate_1_gemini-3-pro-image-preview_20260521_233625.jpg",
+  "requested_image_size": "4K",
+  "requested_aspect_ratio": "16:9",
+  "elapsed_sec": 41.43,
+  "mime": "image/jpeg",
+  "dimensions": [
+    1376,
+    768
+  ],
+  "min_long_edge": 3000,
+  "resolution_pass": false,
+  "usageMetadata": {
+    "promptTokenCount": 428,
+    "toolUsePromptTokenCount": 0,
+    "candidatesTokenCount": 1931,
+    "totalTokenCount": 2359,
+    "thoughtsTokenCount": 0,
+    "cachedContentTokenCount": 0,
+    "promptTokensDetails": null,
+    "toolUsePromptTokensDetails": null,
+    "candidatesTokensDetails": null
+  },
+  "bytes": 347687,
+  "image_path": "figures/candidates/round30_visual_density/figure1_architecture_reference_redraw_candidate_1_gemini-3-pro-image-preview_20260521_233843.jpg"
+}

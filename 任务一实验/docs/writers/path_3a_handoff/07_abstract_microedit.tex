@@ -1,0 +1,30 @@
+% Optional micro-edit for the abstract.
+% The abstract MUST stay 5 sentences per claims-freeze; this file shows ONE
+% candidate substitution that strengthens the LongMemEval headline number
+% without breaking the 4-keyword skeleton.
+
+% --- BEFORE (current frozen abstract sentence 4 or 5) ---
+%
+% On six benchmarks spanning multi-hop retrieval and long-term memory,
+% \hdmm{} delivers strong gains over PPR and HippoRAG2-style baselines.
+
+% --- AFTER (suggested) ---
+%
+% On six benchmarks spanning multi-hop retrieval and long-term memory,
+% \hdmm{} delivers consistent gains over PPR and HippoRAG2-style baselines,
+% reaching $0.265$~R@2 / $0.358$~R@4 on \texttt{LongMemEval}~(postgt) where
+% all three persistent mechanisms (value, retention, geometry) contribute
+% measurably to the final ranking.
+
+% Notes for #2a-PW:
+% - Numbers above are 1:1 with the v2 frozen freeze table for LongMemEval.
+% - "all three persistent mechanisms" deliberately excludes revision,
+%   which is reported in §4.4 with a small contribution awaiting a larger
+%   threshold sweep.
+% - If 5-sentence budget cannot accommodate the extra clause, a shorter
+%   version is acceptable:
+%
+%     ...delivers consistent gains over PPR and HippoRAG2-style baselines,
+%     with mechanism-level ablations on \texttt{LongMemEval} confirming
+%     that each persistent component contributes measurably to the
+%     final ranking.

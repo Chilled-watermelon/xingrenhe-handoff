@@ -1,0 +1,46 @@
+% =============================================================================
+% RAR: §4.4 ablation table — replace placeholder (line 468-492)
+% =============================================================================
+% Source:        data/ablation/v3_llm/longmemeval_s_100k_gamma_1_hdmm_ablation_*_n100.json
+% Audit:         experiments/audit/audit_table_consistency.py + bootstrap_ci_single_audit.py
+% Author:        #4-EB-RAR (RAR draft); #2-PW to copy into main.tex after D.6=E adoption
+% =============================================================================
+
+\subsubsection{Module Ablations on \texttt{LongMemEval}~(\texttt{postgt})}
+\label{sec:exp-ablation-table}
+
+We perform module ablations on \texttt{LongMemEval}~(\texttt{postgt}, $n=100$,
+$\gamma=1.0$, $\lambda_{v3}=1.0$) using the LLM-judged value scoring (Appendix
+\ref{app:llm-judged-m}). Table~\ref{tab:ablation-longmem} summarizes the
+five-tag ablation. \textbf{Removing the value module degrades R@4 by $-0.076$
+(95\% bootstrap CI $[-0.114, -0.038]$)}, providing the primary empirical
+evidence for the value-governed mechanism on this benchmark. Removing the
+retention, geometry, or revision modules independently has small or
+non-significant effect under the current implementation; we discuss this
+asymmetry in Section~\ref{sec:limitations}.
+
+\begin{table}[t]
+\centering
+\caption{Module ablations on \texttt{LongMemEval}~(\texttt{postgt})
+$n=100$. \textbf{wo\_value} causes the largest single-module degradation
+on R@4. Other ablations show small effects (within statistical noise on
+the deployed v3-LLM scoring).}
+\label{tab:ablation-longmem}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Variant}              & R@2   & R@4   & $\Delta$R@2 vs.\ full & $\Delta$R@4 vs.\ full \\
+\midrule
+\textsc{Full HDMM (v3-LLM)}   & 0.241 & 0.380 & ---     & ---     \\
+\textsc{w/o value}            & 0.236 & 0.304 & $-0.005$ & $\mathbf{-0.076}$ \\
+\textsc{w/o time-aware retention} & 0.241 & 0.383 & $+0.000$ & $+0.003$ \\
+\textsc{w/o geometry}\,$^{\dagger}$ & 0.263 & 0.380 & $+0.022$ & $+0.001$ \\
+\textsc{w/o revision}         & 0.241 & 0.383 & $+0.000$ & $+0.003$ \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\footnotesize
+$^{\dagger}$ \texttt{w/o geometry} bypasses the Poincar\'e arccosh distance
+and falls back to dense cosine + value boost. The value module is the only
+ablation that produces a 95\% bootstrap CI strictly excluding zero
+($\Delta$R@4 CI = $[-0.114, -0.038]$).
+\end{table}

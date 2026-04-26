@@ -1,0 +1,8 @@
+{
+  "figure": "figure2_failure_regime_mechanism",
+  "candidate": 1,
+  "model": "gemini-3-pro-image-preview",
+  "prompt_path": "figures/prompts/figure2_failure_regime_mechanism_prompt_v30_banana.md",
+  "elapsed_sec": 20.71,
+  "error": "HTTPError: HTTP Error 500: Internal Server Error"
+}

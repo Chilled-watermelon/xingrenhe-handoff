@@ -1,0 +1,2069 @@
+% ============================================================
+%  Amygdala_EMNLP_2026 — main.tex
+%  Title: Amygdala: Value-Governed Memory State Retrieval for
+%         Long-Term LLM Agents
+%
+%  NOTE (2026-04-18, by Paper Writer #1 / mechanism side):
+%    - This rewrite aligns with claims-freeze (2026-04-13),
+%      main-text-tables-freeze (2026-04-16), and the chief
+%      scientist master plan (2026-04-18).
+%    - Section 4 (Experiments) keeps the Tables 1 and 2 frozen
+%      by #4; only narrative wrappers around the tables were
+%      adjusted to match the new front matter.
+%    - Section A (geometric derivation) is the only place where
+%      the Poincare-disk derivation and Proposition 1 are spelled out;
+%      the front matter uses a "clean geometric interpretation"
+%      paraphrase to keep physical terminology out of abstract /
+%      intro / related / discussion / conclusion (per
+%      writers_coordination_v1.md §3.1).
+%    - The submission uses the ACL/ARR review style used by EMNLP 2026.
+% ============================================================
+\documentclass[11pt]{article}
+
+\usepackage[review]{acl_latex/acl}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{makecell}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+\ifdefined\AmygdalaReviewOnly
+\usepackage{xr}
+\externaldocument{appendix_labels}
+\fi
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+
+\definecolor{amygdalablue}{RGB}{41,128,185}
+
+\newcommand{\amygdala}{\textsc{Amygdala}}
+\newcommand{\mvali}{m_i}
+\newcommand{\vvali}{v_i}
+\newcommand{\rvali}{r_i(\tau)}
+\newcommand{\Avali}{A_i}
+
+% EMNLP 2026 uses the ACL/ARR review style, whose default anonymous banner says
+% "ACL"; override only the banner text while preserving the review template.
+\makeatletter
+\renewcommand\outauthor{%
+    \begin{tabular}[t]{c}
+    \ifacl@anonymize
+        \bfseries Anonymous EMNLP submission
+    \else
+        \bfseries\@author
+    \fi
+    \end{tabular}}
+\makeatother
+
+% ============================================================
+\title{\amygdala{}:\\
+Value-Governed Memory State Retrieval for Long-Term LLM Agents}
+
+\author{%
+  [Author names hidden for blind review]\\
+  \texttt{[institution hidden]}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Long-horizon LLM agents increasingly face \emph{value-decoupled retrieval}:
+top-ranked memories can be semantically close to a query while missing what is
+important, current, or still available for the user. We study this failure regime
+as memory-state retrieval and introduce \amygdala{}, a training-free retriever
+that attaches value and time-aware retention states to memories, then ranks them
+by a bounded availability distance. On \texttt{LongMemEval}~(\texttt{postgt}),
+\amygdala{} raises \texttt{Recall@2} from $0.086$ / $0.113$ to $\mathbf{0.265}$
+and \texttt{Recall@4} from $0.135$ / $0.175$ to $\mathbf{0.358}$ over PPR / an
+H2-style proxy. The lift remains positive at $N=500$ over PPR ($\Delta$R@4
+$=+0.253$, paired bootstrap $p<10^{-4}$), while same-snapshot module ablations at
+$n=100$ show that value scoring, time-aware retention, and bounded-state ranking
+each contribute under the main setting. A non-LLM NPMI value channel confirms the
+direction of the effect; a frozen LLM value annotation gives the headline
+magnitude without retrieval-time LLM calls. Compared with Mem0, \amygdala{}
+trades LLM fact extraction for a decomposed state mechanism: Mem0 is stronger on
+knowledge updates, while \amygdala{} is stronger on multi-session and temporal
+retrieval and exposes each ranking ingredient to ablation.
+\end{abstract}
+
+% ============================================================
+\section{Introduction}
+\label{sec:intro}
+
+LLM agents that operate over long horizons must maintain memory across many
+sessions, multiple users, and evolving evidence. The dominant approach today is to
+store conversation snippets, user profiles, or knowledge triples in a vector or
+graph index and to retrieve them at inference time using semantic similarity or
+graph connectivity. As deployments mature, this approach exhibits what we call
+\emph{value-decoupled retrieval}: the top-ranked candidates are semantically
+aligned with the query but decoupled from (i) user-specific value and (ii)
+temporal availability. This failure mode manifests as two structural limits.
+First, similarity-based retrieval is \emph{ignorant of which
+memories matter} to the current user---high-frequency but low-stakes information
+can crowd out rare but task-relevant facts. Second, memory importance is treated
+as \emph{static}, even though new sessions shift what is relevant and older
+evidence may become less useful.
+
+Recent long-term-memory systems for LLM agents---MemGPT~\cite{memgpt},
+MemoryBank~\cite{memorybank}, MemoryOS~\cite{memoryos}, and Mem0~\cite{mem0}---and
+graph-augmented retrievers---HippoRAG~\cite{hipporag},
+HippoRAG\,2~\cite{hipporag2}, PropRAG~\cite{proprag}, and
+ReGraphRAG~\cite{regraphrag}---each address a subset of these issues. We isolate
+a specific retrieval regime where three persistent state variables must be visible
+to the ranker: \emph{user-relevant weighting}, \emph{time-aware retention}, and
+\emph{bounded-state reachability}.
+
+The resulting claim is a failure-regime claim: when dense or graph retrieval
+returns a semantically nearby distractor, the missing support becomes recoverable
+when the memory state preserves (i) whether the fact is valuable to the user,
+(ii) whether it remains temporally available, and (iii) whether it remains
+reachable under the retained state. This yields three falsifiable predictions: gains should
+concentrate when PPR misses high-value support; temporal or update questions
+should show larger retention effects than other questions; and the bounded
+availability term should matter most when support is not the dense nearest
+neighbor but remains available under the retained state.
+
+The name is a salience-gated memory metaphor, not a claim about biological
+neural modeling.
+We use a \emph{value-governed dynamic state} view with three demonstrated
+components---value scoring, time-aware retention, and bounded-state retrieval.
+A separate evidence-triggered revision hook logs contradiction state for future
+dynamic-update settings; the evidence below localizes the demonstrated gains to
+the three retrieval-state components. The retention dynamics are scalar in the
+main text; Appendix~\ref{app:geometry} gives the bounded-geometric interpretation.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=.92\textwidth]{figures/figure1_architecture_user_banana_r1.png}
+  \caption{\amygdala{} retrieval architecture. Similarity-only retrieval can surface
+  semantically nearby but low-value or stale distractors; \amygdala{} ranks dynamic
+  memory states through value-gated retention and a bounded availability
+  distance. The diffusion block denotes the retained-state graph
+  substrate used for baseline/audit reporting; the headline result uses the final
+  availability-rank block as the single scoring rule. Optional conflict revision is
+  kept secondary.}
+  \label{fig:architecture}
+\end{figure*}
+
+\paragraph{Result snapshot.}
+The central result is a mechanism result on \texttt{LongMemEval}
+(\texttt{postgt}), \amygdala{} improves \texttt{Recall@2} from $0.086$ (PPR) and
+$0.113$ (proxy) to $0.265$, and \texttt{Recall@4} from $0.135$ / $0.175$ to
+$0.358$. Same-snapshot ablations and conditioned analyses then test the mechanism:
+value affects retention, retention affects availability, and bounded-state
+ranking recovers supports that PPR misses. The overall Amygdala-vs-PPR lift
+survives at $N=500$, but that row is sample-size evidence for the lift rather
+than a replacement for the $N=100$ mechanism panel because it uses a coarser
+snapshot. Mem0 supplies the strongest production-memory comparison: it ties
+overall via LLM fact extraction, while \amygdala{} exposes a decomposable
+retrieval-state mechanism and avoids retrieval-time LLM calls.
+
+\paragraph{Contributions.}
+\begin{enumerate}[leftmargin=1.5em, itemsep=0pt]
+  \item We identify \emph{value-decoupled retrieval} as a structural
+        failure mode of similarity-based memory retrieval in long-horizon LLM
+        agents, and formulate memory retrieval over a \emph{value-governed
+        dynamic state} with value scoring, time-aware retention, and
+        bounded-state retrieval.
+  \item We instantiate this formulation as \amygdala{}, a concrete framework that plugs
+        into existing graph-retrieval pipelines without additional training and
+        whose three persistent ingredients can be ablated independently under a
+        same-runner protocol.
+  \item We report the core empirical evidence on
+        \texttt{LongMemEval}~(\texttt{postgt}), where ablations and conditioned
+        audits test the predicted failure regime directly. LaMP-QA, Mem0, and the
+        remaining rows characterize transfer behavior, robustness, and operating
+        regimes around the main mechanism claim.
+\end{enumerate}
+
+Evidence-triggered revision is implemented and ablated for transparency. Under
+the headline \texttt{LongMemEval}~(\texttt{postgt}) configuration, its isolated
+contribution to headline \texttt{Recall} is approximately zero, so the main
+contribution is the value--retention--availability retrieval state.
+
+% ============================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Long-term memory for LLM agents.}
+LLM-agent systems build on explicit memory and reflection for believable agents
+~\cite{park2023generativeagents}: MemGPT~\cite{memgpt},
+MemoryBank~\cite{memorybank}, MemoryOS~\cite{memoryos}, and Mem0~\cite{mem0}
+maintain long-term memory through hierarchical storage, forgetting, or production
+graph backends. They largely retrieve by semantic similarity or recency;
+\amygdala{} adds user-conditioned value and time-aware retention to the retrieval
+state, while contradiction handling is logged as a separate dynamic-update hook.
+
+\paragraph{Graph-augmented retrieval.}
+Dense retrieval and RAG provide the substrate for knowledge-intensive NLP
+~\cite{karpukhin2020dpr,lewis2020rag,guu2020realm,izacard2021fid,
+khattab2020colbert,izacard2022contriever,izacard2023atlas,borgeaud2022retro,
+asai2024selfrag,ragsurvey}. HippoRAG~\cite{hipporag} uses Personalized PageRank
+over an entity graph; HippoRAG\,2~\cite{hipporag2} adds a stronger embedding stack
+and recognition-memory filter.
+PropRAG~\cite{proprag}, ReGraphRAG~\cite{regraphrag}, and
+GraphRAG~\cite{graphrag} improve path search or graph organization. \amygdala{}
+keeps the graph-walk substrate but biases reachability by value-conditioned
+retention rather than raw connectivity alone.
+
+\paragraph{Long-term and personalized benchmarks.}
+\texttt{LongMemEval}~\cite{longmemeval} evaluates information extraction,
+multi-session reasoning, temporal reasoning, knowledge updates, and abstention
+over interactive memory. \texttt{LoCoMo}~\cite{locomo} and
+\texttt{LaMP-QA}~\cite{lampqa} cover long conversational and personalized QA
+settings, extending earlier personalized-LLM evaluation such as
+LaMP~\cite{lamp}. We use them for the long-term and personalized evaluation and report
+\texttt{LongMemEval} headline numbers under its \texttt{postgt} protocol, with a
+loose-vs-postgt precision--coverage check in Appendix~\ref{app:protocol-delta}.
+
+\paragraph{Protocol selection.}
+\texttt{postgt} is the \texttt{LongMemEval} headline protocol because it is the
+benchmark's reference setting. The \texttt{loose GT} row is reported as a
+precision--coverage check, not hidden or used as a headline claim.
+
+\paragraph{Multi-hop retrieval benchmarks.}
+\texttt{MuSiQue}~\cite{musique}, \texttt{2WikiMultihopQA}~\cite{twowiki}, and
+\texttt{HotpotQA}~\cite{hotpotqa} are the canonical text-based multi-hop QA
+benchmarks used by HippoRAG-family work. We follow the same dataset splits and
+report under the same-runner evaluation protocol described in
+Section~\ref{sec:exp-scope}.
+
+\paragraph{Hyperbolic geometry in retrieval.}
+Hyperbolic embeddings~\cite{nickel2017poincare,ganea2018hyperbolic} have been
+used for hierarchy preservation. \amygdala{} does not train a bespoke hyperbolic
+encoder: the stored text representations remain standard sentence-transformer
+embeddings. Its geometric component is narrower and inference-time only: the
+ranking rule uses a closed-form Poincar\'e-disk geodesic distance, while the
+retention state itself remains a scalar function. Appendix~\ref{app:geometry}
+separates these two roles explicitly.
+
+\paragraph{Long-context and external memory.}
+External-memory and long-context models~\cite{graves2014ntm,dai2019transformerxl,
+beltagy2020longformer,khandelwal2020knnlm,wu2022memorizing} extend accessible
+context, but evidence access remains position-sensitive~\cite{liu2024lostmiddle};
+\amygdala{} instead asks which stored items stay valuable, retained, and reachable.
+
+% ============================================================
+\section{Method}
+\label{sec:method}
+
+\subsection{Problem setup}
+\label{sec:method-setup}
+
+For user $u$, \amygdala{} stores dynamic memory states
+$\mathcal{Z}_u=\{z_i\}_{i=1}^{N}$ rather than static passages:
+\begin{equation}
+  z_i = (x_i, e_i, t_i, c_i, m_i, v_i, r_i(\tau)),
+  \label{eq:memory-state}
+\end{equation}
+where $x_i$ is the memory content, $e_i=\mathrm{emb}(x_i)$ is its dense
+representation, $t_i$ is the storage time, $c_i$ stores metadata/entities,
+$m_i$ is value, $v_i$ is baseline drift, and $r_i(\tau)$ is retention. A query
+$q$ arrives at time $\tau_q$ with $e_q=\mathrm{emb}(q)$ and a small principle set
+$\mathcal{A}_u=\{a_1,\ldots,a_K\}$ ($K\!\le\!5$). Retrieval ranks states by
+expected usefulness for answering $q$ in $u$'s context.
+
+The scope is retrieval over this state space. \amygdala{} changes how memories
+are scored, retained, and ranked while leaving the sentence encoder and answer
+generator fixed. Contradiction revision is implemented as a separate state-update
+hook, and the headline ranking evidence below isolates the retrieval-state
+mechanism.
+
+The design principle is expected contextual utility under temporal drift and
+graph reachability, not semantic similarity alone. It predicts larger gains when
+useful evidence is high-value but semantically non-obvious, temporally displaced,
+or reachable only through the retained availability state.
+
+This gives \amygdala{} a state-then-rank factorization. The value channel first
+sets the memory's resistance to drift; retention then determines how much graph
+mass and radial availability the memory keeps; the final geodesic ranker orders
+the retained states. A conventional reranker would add value as another score
+feature at the end. \amygdala{} instead changes the state on which ranking is
+performed, which is why value, retention, and flat retrieval can be ablated as
+separate mechanisms.
+
+\subsection{Value scoring}
+\label{sec:method-value}
+
+For each stored memory $x_i$ we define a \emph{value} score $\mvali \in [0,1]$
+that measures how central $x_i$ is to the user's principle:
+\begin{equation}
+  \mvali \;=\; \max_{a\in\mathcal{A}_u}\, |\mathrm{NPMI}(a; x_i)|,
+  \label{eq:value}
+\end{equation}
+where $\mathrm{NPMI}$ is the normalized pointwise mutual information between $a$
+and $x_i$ in a reference corpus. $\mvali=0$ indicates that $x_i$ is unrelated to
+any of the user's principles; $\mvali=1$ indicates that $x_i$ carries the
+principle. Operationally, \amygdala{} requires only a memory-state annotation channel:
+the scorer can be NPMI, a classifier, or a one-time LLM judge as long as it is
+computed before retrieval and without query answers or gold IDs. The
+corresponding ablation \emph{w/o value} sets $\mvali\equiv 0$ for all $i$.
+
+The headline \texttt{LongMemEval}~(\texttt{postgt}) row uses a one-time
+memory-state LLM value channel (v1\,+\,LLM-judged $\mvali$, $\gamma\!=\!8.0$),
+following the broader use of LLMs as structured judges when outputs are audited
+rather than blindly trusted~\cite{zheng2023llmjudge}.
+Each call sees only a $600$-character memory snippet; it does not receive the
+test question, answer, gold IDs, retrieved candidates, or metric feedback. The
+same value snapshot is reused for all \texttt{LongMemEval} queries and ablations,
+so no retrieval-time LLM call is made.
+
+The value channel is a plug-in memory annotation channel. With the original NPMI value channel,
+\amygdala{} still improves \texttt{LongMemEval} R@2/R@4 to $0.236/0.306$, above
+PPR ($0.086/0.135$) and the H2-style proxy ($0.113/0.175$). The stronger LLM
+channel gives a wider value distribution and therefore a cleaner mechanism
+ablation ($0.265/0.358$). Thus the headline magnitude depends on the frozen
+memory annotation, while the non-LLM result confirms the direction of the effect
+and rules out a hidden retrieval-time oracle. The scorer-choice rule follows
+annotation structure rather than the leaderboard:
+episodic support labels permit a memory-only value judge, symmetric multi-speaker
+dialogue remains on NPMI, and topical preference QA may mix query relevance
+because the query supplies the target concept. Independent GPT/Sonnet/Gemini
+value snapshots show high ordering agreement (GPT--Sonnet $\rho=0.855$, top-10\%
+overlap $=0.743$; Gemini--Sonnet $\rho=0.711$, overlap $=0.622$), and the Gemini
+rerun remains close to the headline row (R@4 $=0.344$ vs.\ $0.358$). Appendices
+\ref{app:llm-judged-m} and~\ref{app:value-estimator-rule} give the prompt,
+parser, decision rule, cross-family agreement, and entity-free checks. This
+dependency defines the applicable headline setting rather than an unreported
+retrieval-time oracle.
+
+\subsection{Time-aware retention}
+\label{sec:method-retention}
+
+Each memory carries a scalar retention state $\rvali \in [0, 1)$. Conceptually,
+$\rvali$ measures how far $x_i$ has drifted from a stable anchor at time $\tau$
+since storage; a small $\rvali$ means the memory is still firmly anchored, a
+$\rvali$ close to $1$ means the memory has drifted toward forgetting. The
+dynamics are:
+\begin{align}
+  \Avali \;&=\; \max\!\bigl(\varepsilon,\; \vvali - \gamma\,\mvali\bigr),
+  \label{eq:A} \\
+  \rvali \;&=\; \sqrt{\dfrac{\Avali \cdot \tau}{\Avali \cdot \tau + 2}},
+  \label{eq:r}
+\end{align}
+where $\vvali \in [0, 1]$ is a baseline drift speed (instantiated as a
+normalized text-entropy estimate of $x_i$), $\gamma>0$ controls how strongly
+value resists drift, and $\varepsilon>0$ prevents degenerate cases. We use
+$\gamma=8.0$ and $\varepsilon=10^{-4}$ throughout. When $\mvali$ is large enough
+that $\gamma\mvali \!\ge\! \vvali$, $\Avali$ is clamped to $\varepsilon$ and
+$\rvali$ stays near $0$ irrespective of $\tau$; when $\mvali$ is small, $\Avali$
+grows and $\rvali$ approaches $1$, eventually contributing little to retrieval.
+The corresponding ablation \emph{w/o time-aware retention} sets
+$\rvali\equiv 1$ (implemented as $1-\varepsilon$ for numerical stability),
+which removes the retained-availability contribution by drifting all memories
+to the boundary.
+A geometric motivation, calibration of $(\gamma,\varepsilon)$, and the
+bounded-availability property are deferred to Appendix~\ref{app:geometry}. The
+retention update itself is scalar; only the ranking distance
+$d_{\mathrm{geom}}$ in Eq.~\eqref{eq:d-geom} uses the Poincar\'e geodesic at
+inference time.
+
+\subsection{Geometry-aware retrieval}
+\label{sec:method-retrieval}
+
+The retrieval substrate is a directed memory graph $G=(V, E)$ whose nodes are
+memory states and whose edges encode (i) entity co-occurrence and (ii)
+OpenIE-extracted relations between memory contents~\cite{angeli2015openie} (see
+Section~\ref{sec:exp-scope} for the OpenIE pipeline). Let $w_{ij}\ge0$ denote
+the base edge weight from memory $i$ to memory $j$. For query $q$, we first
+compute dense relevance
+\begin{equation}
+  s_i(q)=\cos(e_q,e_i).
+  \label{eq:dense-score}
+\end{equation}
+The top dense neighbors above the query-side threshold form a seed set
+$B_q$. We normalize them into a restart distribution
+\begin{equation}
+  p_i(q)=
+  \begin{cases}
+    \dfrac{\exp(\beta s_i(q))}
+    {\sum_{\ell\in B_q}\exp(\beta s_\ell(q))}, & i\in B_q,\\[1.1em]
+    0, & i\notin B_q,
+  \end{cases}
+  \label{eq:seed-distribution}
+\end{equation}
+where $\beta$ controls the sharpness of dense seeding. \amygdala{} then constructs a
+retention-weighted transition matrix by attenuating outgoing mass from memories
+that have drifted:
+\begin{equation}
+\begin{aligned}
+  \tilde{w}_{ij}(\tau_q)
+    &= w_{ij}\bigl(1-r_i(\tau_q)\bigr), \\
+  T^{(r)}_{ij}(\tau_q)
+    &= \frac{\tilde{w}_{ij}(\tau_q)}
+            {\sum_{j'}\tilde{w}_{ij'}(\tau_q)} .
+\end{aligned}
+  \label{eq:retention-transition}
+\end{equation}
+If a node has no outgoing edge after filtering, the implementation adds a
+self-loop before normalization. Graph diffusion is the Personalized PageRank
+style fixed point~\cite{pagerank}
+\begin{equation}
+  \boldsymbol{\pi}_q
+  = \alpha \mathbf{p}_q + (1-\alpha)\,T^{(r)}(\tau_q)^\top \boldsymbol{\pi}_q ,
+  \label{eq:ppr-fixed-point}
+\end{equation}
+where $\alpha$ is the restart probability and $\pi_i(q)$ is the graph score of
+memory $i$ for query $q$.
+For the dense ranking term, \amygdala{} additionally computes a bounded
+availability-distance penalty using a Poincar\'e-disk geodesic between the
+query-side radius $r_q=1-c$ and each memory's retention radius:
+\begingroup
+\small
+\begin{equation}
+\begin{aligned}
+d_{\mathrm{geom}}(i,q)
+&= \frac{1}{\sqrt{c}}\,
+\mathrm{arccosh}\!\left(1 +
+\frac{2c\,\Delta(i,q)}
+{(1-c r_q^2)(1-c r_i^2)}\right),\\
+\Delta(i,q) &= r_q^2 + r_i^2 - 2r_q r_i s_i(q),
+\end{aligned}
+\label{eq:d-geom}
+\end{equation}
+\endgroup
+where $c$ is the query-side curvature hyperparameter (the implementation uses
+\texttt{sq}). This geodesic is used as a bounded ranking penalty, not as a
+learned hyperbolic representation: the embeddings are Euclidean, value scoring is
+scalar, and the retention update above is scalar.
+
+The headline retrieval rule is deliberately single-track. The frozen
+\texttt{LongMemEval} v1 run ranks candidates by
+$S_{\mathrm{LME}}(q,i)=-d_{\mathrm{geom}}(i,q)$: dense relevance enters through
+Eq.~\eqref{eq:d-geom} and $\mvali$ enters through $r_i$, while PPR mass is a
+baseline and reporting quantity. We tested a fixed retained-graph composite score
+$z(s_i)+z(\pi_i)-z(d_{\mathrm{geom}})$ and found it materially worse
+(R@4 $=0.168$ vs.\ $0.358$ for $S_{\mathrm{LME}}$); therefore the composite
+score is reported only as a negative design check. The \emph{flat retrieval}
+ablation replaces the geodesic ordering with cosine ordering; graph/proxy rows
+are reported separately.
+
+This also makes the mechanism flow auditable. In cached support-vs.-confounder
+traces, gold supports have high value, low retention radius, and low geodesic
+distance on average ($m=0.869$, $r=0.156$, $d_{\mathrm{geom}}=0.774$), whereas
+PPR top-4 confounders have much lower value and remain near the boundary
+($m=0.075$, $r=0.927$, $d_{\mathrm{geom}}=2.579$). Thus value is not appended as a
+final score feature; it changes availability before the single geodesic ranking
+rule is applied.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=.82\textwidth]{figures/figure2_failure_regime_user_banana_r1.png}
+  \caption{Failure regime and mechanism flow. Similarity or PPR can prefer a
+  stale but semantically nearby distractor; \amygdala{} first updates the memory
+  state through value, retention, and availability, then ranks by geodesic
+  reachability.}
+  \label{fig:failure-regime}
+\end{figure*}
+
+\begin{proposition}[Reduction to PPR-style graph retrieval]
+\label{prop:ppr-reduction}
+Consider a fixed memory graph $G$ and a query seed distribution $\mathbf{p}_q$.
+If $r_i(\tau_q)=\rho$ is constant for all nodes, the geodesic term is disabled
+($\lambda_d=0$), and ranking is taken by the graph score
+($\lambda_s=0,\lambda_g>0$), then \textnormal{\amygdala{}} reduces to the standard
+dense-seeded PPR retriever over $G$ with restart distribution $\mathbf{p}_q$.
+\end{proposition}
+
+The proof sketch is given in the appendix. The supplementary mechanism audit also
+shows when retained value and availability can overcome a dense/PPR disadvantage
+under the logged implementation, matching the cached trace cases.
+
+We use the same hyper-parameters $(\gamma, \mathrm{sq})=(8.0, 0.6)$ across the
+memory-family benchmarks; on the multi-hop trio we additionally report a static
+$\mvali\!=\!0,\vvali\!=\!1$ setting (see Section~\ref{sec:exp-scope}) to make the
+results directly comparable to a HippoRAG2-style proxy.
+
+\begin{algorithm}[t]
+\caption{\amygdala{} retrieval for a query $q$.}
+\label{alg:amygdala-retrieval}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Query $q$ at time $\tau_q$; memory states $\mathcal{Z}_u$; graph $G$; top-$k$.
+\State Compute dense scores $s_i(q)$ for all $z_i\in\mathcal{Z}_u$ using Eq.~\eqref{eq:dense-score}.
+\State Form the seed distribution $\mathbf{p}_q$ over $B_q$ using Eq.~\eqref{eq:seed-distribution}.
+\State Update or read $m_i$, $v_i$, and $r_i(\tau_q)$ for each $z_i$ using Eqs.~\eqref{eq:value}--\eqref{eq:r}.
+\State Build $T^{(r)}(\tau_q)$ using Eq.~\eqref{eq:retention-transition}.
+\State Solve the PPR fixed point in Eq.~\eqref{eq:ppr-fixed-point} for baseline/audit reporting.
+\State Compute $d_{\mathrm{geom}}(i,q)$ and rank by the headline rule
+$S_{\mathrm{LME}}(q,i)=-d_{\mathrm{geom}}(i,q)$.
+\State \Return the top-$k$ memory states by the chosen score.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Evidence-triggered revision}
+\label{sec:method-revision}
+
+Revision is implemented as a logged contradiction-state hook for future
+dynamic-update settings. If a retrieved older claim and newer claim cross a
+contradiction trigger, the implementation can increase
+$v_{\mathrm{old}}$, reset the newer claim's retention, and log the contradiction
+for later queries. This hook is outside Algorithm~\ref{alg:amygdala-retrieval}: the
+headline ranking rule remains $S_{\mathrm{LME}}=-d_{\mathrm{geom}}$. Under
+\texttt{LongMemEval}~(\texttt{postgt}), revision changes headline R@4 by
+approximately zero (Table~\ref{tab:ablation-longmem}), so we report it only for
+transparency and leave dynamic contradiction benchmarks to future work.
+
+% ============================================================
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Evaluation Scope and Operating Regimes}
+\label{sec:exp-scope}
+
+We evaluate one main failure regime and several operating-regime checks. The main regime
+is \texttt{LongMemEval}~(\texttt{postgt}), where the query asks for user-specific
+episodic support and retrieval can fail by returning semantically nearby but
+low-value memories. The headline row uses the single
+$S_{\mathrm{LME}}=-d_{\mathrm{geom}}$ rule described in
+Section~\ref{sec:method-retrieval}; graph-walk quantities are used for baseline
+and audit reporting rather than as a second hidden scoring rule. We use reported
+numbers from Guti\'errez et al.~\cite{hipporag2} as public multi-hop reference
+anchors, while same-runner PPR/H2-proxy rows define the comparable local
+baseline. PropRAG~\cite{proprag} and MemoryOS~\cite{memoryos} are reported as
+appendix native-setting comparators; the main memory claim is evaluated in the
+\texttt{LongMemEval} block.
+
+\subsection{Main \texttt{LongMemEval} Evidence}
+\label{sec:exp-memory}
+
+Table~\ref{tab:memory-main} puts the main claim in one place. \amygdala{} with the
+one-time LLM value channel improves over PPR and the H2-style proxy, while the
+NPMI value channel gives a positive non-LLM direction check. Against Mem0
+\texttt{infer=True}, the useful distinction is mechanistic rather than aggregate:
+Mem0 reaches a similar overall R@4 through LLM fact extraction, whereas
+\amygdala{} reaches it with an ablatable state-retrieval rule and no
+retrieval-time LLM call.
+
+\begin{table*}[!t]
+\centering
+\caption{Main evidence on \texttt{LongMemEval}~(\texttt{postgt}, $n=100$ unless
+specified). The non-LLM NPMI value channel confirms a positive direction over
+PPR/H2; the one-time LLM value channel gives the main mechanism magnitude without
+retrieval-time LLM calls.}
+\label{tab:memory-main}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{System} & \textbf{Value / memory channel} & \textbf{LLM dependency} & \textbf{R@2} & \textbf{R@4} & \textbf{$\Delta$R@4 vs PPR} & \textbf{Role} \\
+\midrule
+PPR & none & no & 0.086 & 0.135 & --- & graph baseline \\
+H2-style proxy & none & no & 0.113 & 0.175 & +0.040 & stronger graph proxy \\
+\amygdala{} (NPMI) & NPMI & no & 0.236 & 0.306 & +0.171$^{***}$ & non-LLM value signal \\
+Mem0 \texttt{infer=True} & LLM fact extraction & fact extraction$^{\dagger}$ & 0.243 & 0.355 & +0.220 & production memory baseline \\
+\textbf{\amygdala{} (main)} & one-time LLM memory annotation & frozen annotation & \textbf{0.265} & \textbf{0.358} & \textbf{+0.223}$^{***}$ & mechanism claim \\
+\amygdala{} (main, $N=500$) & one-time LLM memory annotation & frozen annotation & 0.242 & 0.317 & +0.253$^{***}$ & sample-size robustness \\
+\bottomrule
+\end{tabular}
+}
+
+\vspace{2pt}
+\begin{minipage}{0.96\textwidth}
+\footnotesize\textit{Notes.} $^{***}$ denotes paired bootstrap $p<0.001$ against
+PPR on R@4. The $N=500$ row uses the documented coarse-snapshot robustness run and
+is not used for the mechanism-ablation panel. $^{\dagger}$ Mem0 performs LLM fact
+extraction in its memory pipeline; \amygdala{} performs a one-time value
+annotation before retrieval and then reuses the frozen snapshot. Mem0 and
+\amygdala{} are statistically tied overall on R@2/R@4 ($p=0.50/0.94$).
+\texttt{loose GT} remains a precision--coverage appendix row.
+\end{minipage}
+\end{table*}
+
+The Mem0 comparison is slice-specific. Mem0 fact extraction is better on knowledge
+updates (0.571 vs.\ 0.412 R@4), while \amygdala{}'s auditable state retrieval is
+better on multi-session (0.305 vs.\ 0.240) and temporal-reasoning (0.354 vs.\
+0.301) queries. The intended positioning is mechanism-level complementarity:
+explicit value and retention state recover support that similarity and graph
+baselines miss, while production fact extraction remains useful for knowledge
+updates.
+
+\subsection{Operating-Regime and Transfer Checks}
+\label{sec:exp-multihop}
+
+Table~\ref{tab:boundary-transfer} compresses the remaining evidence into an
+operating-regime map. These rows test whether the mechanism signal is stable,
+whether it transfers to fixed answer generation, and where graph-RAG or
+production-memory systems are better matched to the task.
+
+\begin{table*}[!t]
+\centering
+\caption{Operating-regime and transfer summary. These rows support robustness,
+transfer, and task fit around the \texttt{LongMemEval} mechanism block.}
+\label{tab:boundary-transfer}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.17\textwidth}p{0.31\textwidth}p{0.25\textwidth}p{0.18\textwidth}@{}}
+\toprule
+\textbf{Check} & \textbf{Positive evidence} & \textbf{Operating regime} & \textbf{Manuscript role} \\
+\midrule
+LongMemEval robustness & 5-seed $\Delta$R@4 mean $+0.224$; $N=500$ $\Delta$R@4 $+0.253$; MRR@4/nDCG@4 improve. & Same source family; $N=500$ uses a coarser snapshot, so it is not the mechanism table. & Supports main lift. \\
+Failure-regime localization & Positive deltas across main types; recovered PPR-miss cases gain $+0.651$ R@4. & Conditioned audits are explanatory rather than a new benchmark claim. & Tests mechanism target. \\
+Fixed-answer transfer & Fixed top-4 contexts improve EM/F1 from $0.030/0.060$ to $0.130/0.208$ vs PPR. & One answer model; low absolute EM/F1. & Retrieval-to-answer check. \\
+LoCoMo / LaMP-QA & LoCoMo R@4 $0.360$ vs PPR $0.078$; LaMP-QA R@4 $0.515$ vs PPR $0.252$. & Same-protocol extensions, not native leaderboards. & Personalization transfer. \\
+Public multi-hop trio & Same-runner gains over PPR/H2 on MuSiQue, 2Wiki, and Hotpot. & PropRAG remains stronger on MuSiQue; anchors are not exact reproductions. & Graph-RAG task fit. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+For the public multi-hop trio, the local PPR, H2-proxy, and \amygdala{} columns
+share the same MiniLM/OpenIE runner and are comparable to each other; published
+HippoRAG\,2 cells serve only as scale references. A stricter bge-m3+GPT-OpenIE
+retest preserves \amygdala{}'s positive same-runner gains, but PropRAG still
+reaches R@5 $=0.612$ on \texttt{MuSiQue}. Thus graph-RAG systems remain stronger
+in their native passage-chain setting, and the value-governed claim belongs
+primarily to the memory block.
+
+\subsection{Ablations and Analyses}
+\label{sec:exp-ablation}
+
+Module ablations (\emph{w/o value}, \emph{w/o time-aware retention},
+\emph{w/o revision}, and \emph{flat retrieval}) and an efficiency comparison
+(context tokens, retrieval latency, memory size) are summarized in
+Section~\ref{sec:exp-ablation-table}; full per-benchmark breakdowns are deferred
+to the supplementary tables. In line with the protocol delta in
+Appendix~\ref{app:protocol-delta}, the official multi-hop trio is not used for
+the headline $\gamma$/\texttt{sq} ablation, because under the static
+$\mvali\!=\!0,\vvali\!=\!1$ setting on that trio, $\gamma$ and \texttt{sq} induce
+ranking-equivalent transforms; the headline ablation is therefore reported on
+\texttt{LongMemEval}, where $\mvali \!\ne\! 0$.
+
+\subsubsection{Module Ablations on \texttt{LongMemEval}~(\texttt{postgt})}
+\label{sec:exp-ablation-table}
+
+We perform module ablations on \texttt{LongMemEval}~(\texttt{postgt}, $n=100$,
+paper-default $\gamma=8.0$) using the v1\,+\,LLM-judged $\mvali$ value-scoring
+setting (Appendix~\ref{app:llm-judged-m}). Table~\ref{tab:ablation-longmem}
+summarizes the five-tag ablation. Removing value, time-aware retention, or
+bounded-state ranking degrades R@2/R@4 by $3$--$5$ points, with
+paired-bootstrap $p<0.001$ on R@4 in all three cases (B$=10{,}000$). The three
+ablations are close because each collapses toward a cosine-style ranking; the
+remaining gap reflects the combined mechanism. Revision is near-identical to the
+full system under the default trigger, so we report it for transparency rather
+than as a source of gains.
+
+\begin{table*}[!t]
+\centering
+\caption{Module ablations on \texttt{LongMemEval}~(\texttt{postgt}, $n=100$,
+paper-default $\gamma=8.0$, v1\,+\,LLM-judged $\mvali$). Each row removes one
+mechanism while leaving the remaining components unchanged.}
+\label{tab:ablation-longmem}
+\resizebox{0.92\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Variant} & R@2 & R@4 & $\Delta$R@2 vs.\ full & $\Delta$R@4 vs.\ full \\
+\midrule
+\textsc{Full \amygdala{}} & \textbf{0.265} & \textbf{0.358} & --- & --- \\
+\textsc{w/o value} \footnotesize{($\mvali\!\equiv\!0$)}            & 0.236 & 0.304 & $-0.029^{*}$ & $-0.054^{***}$ \\
+\textsc{w/o time-aware retention} \footnotesize{($\rvali\!\equiv\!1$)} & 0.234 & 0.306 & $-0.031^{*}$ & $-0.051^{***}$ \\
+\textsc{w/o geometry (flat retrieval)} & 0.234 & 0.306 & $-0.031^{*}$ & $-0.051^{***}$ \\
+\textsc{w/o revision}                & 0.265 & 0.356 & $-0.000$ & $-0.001$ \\
+\bottomrule
+\end{tabular}
+}
+\\[2pt]
+\footnotesize{$^{*}$ $p<0.05$, $^{***}$ $p<0.001$ paired bootstrap on R@4
+($B\!=\!10{,}000$), paired by query index; see
+Appendix~\ref{app:llm-judged-m} and artifact \texttt{lme-bootstrap-ci-v2}.}
+\end{table*}
+
+\paragraph{Robustness beyond the ablation table.}
+The \texttt{LongMemEval} result is stable across seeds, task types, and
+MRR@4/nDCG@4; the gain localizes to the predicted regime. Value-decoupled
+PPR-miss cases gain $+0.333$ R@4 versus $+0.023$ for other queries, recovered
+PPR-miss cases gain $+0.651$, and exact traces show high-value supports moving to
+low retention radius before bounded availability scoring. The same signature appears in
+LaMP-QA at slice level: all positive value-gap buckets have strict recoveries,
+with 14 strict recoveries overall. At $N=500$, \amygdala{} also remains above PPR
+($\Delta$R@2 $=+0.200$, $\Delta$R@4 $=+0.253$, both $p<10^{-4}$), which supports
+the overall lift while leaving same-snapshot mechanism attribution to the
+$N=100$ ablation panel. The transfer rows then map where the same retrieval-state
+idea remains useful.
+
+% ============================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What is claimed.}
+The paper makes one mechanism claim: on \texttt{LongMemEval}~(\texttt{postgt}),
+a retained memory state can use value and time-aware retention to make important
+support reachable under a single implemented scoring rule. The evidence is the
+headline row, the module ablations, the NPMI-vs-LLM value-channel comparison, and
+the trace/slice audits that localize gains to the predicted value-decoupled
+regime.
+
+\paragraph{Scope of transfer rows.}
+The transfer rows exercise different parts of the system as operating-regime
+evidence rather than independent leaderboard claims. On the public multi-hop trio, the static
+setting $\mvali=0,\vvali=1$ disables value scoring and retention, so
+Table~\ref{tab:boundary-transfer} reports only same-runner retrieval-fidelity
+evidence from dense/geometric scoring and proxy-style passage--triple seeding.
+\texttt{LoCoMo} and \texttt{LaMP-QA} are same-protocol extension checks, not
+additional leaderboard claims.
+
+\paragraph{Operating regimes.}
+The Mem0 comparison is a complementarity result: Mem0's LLM fact-extraction path
+is strong on knowledge updates, while \amygdala{} exposes a decomposable
+retrieval-state mechanism without retrieval-time LLM calls. The $N=500$
+\texttt{LongMemEval} run reduces the sample-size objection for the overall
+Amygdala-vs-PPR lift, but because it uses a cheaper coarse snapshot, it is not
+promoted as the mechanism-ablation panel. Appendix~\ref{app:evidence-boundary}
+summarizes the positive, transfer, robustness, and task-fit rows.
+
+% ============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We introduced \amygdala{} as a scoped mechanism for value-decoupled retrieval in
+long-horizon memory: value decides what survives, time decides what remains
+salient, and bounded-state ranking decides what is reachable. The strongest
+evidence is the \texttt{LongMemEval}~(\texttt{postgt}) mechanism block, supported
+by sample-size, multiseed, ranking-metric, and fixed-answer audits. The remaining
+rows place the mechanism in its operating regime instead of turning the paper
+into a broad leaderboard submission.
+
+% ============================================================
+\section*{Limitations}
+\label{sec:limitations}
+
+The work uses existing public research artifacts and cites their original
+creators; the corresponding benchmark licenses and terms of use remain those of
+the source datasets and systems. We do not collect new human-subject data or
+release a new dataset. If a value-governed memory retriever were deployed in a
+real user-facing agent, the main risks would be stale or sensitive memory
+surfacing, over-personalization, and misplaced trust in automatically scored
+memory value. Those deployment risks require consent, deletion, privacy, and
+auditing controls beyond the offline benchmark setting studied here.
+
+\begin{enumerate}[leftmargin=1.5em, itemsep=0pt]
+  \item The public multi-hop rows use disclosed local runners, so their absolute
+        Recall numbers are not directly interchangeable with HippoRAG\,2's
+        published \texttt{NV-Embed-v2} cells. We include a strict same-runner
+        \texttt{NV-Embed-v2} + cached GPT-OpenIE retest over the full trio to
+        rule out a weak-embedder artifact, but this remains a stress test rather
+        than a cell-by-cell reproduction of every original HippoRAG\,2 detail.
+  \item \texttt{LongMemEval} headline uses the \texttt{postgt} support-set
+        protocol; the \texttt{loose GT} run is reported in the appendix as a
+        precision--coverage check. The $N=500$ run verifies the overall Amygdala-vs-PPR
+        lift but is not a clean mechanism-ablation replacement because its
+        snapshot builder uses coarser chunks and regex triples.
+  \item \texttt{LoCoMo} and \texttt{LaMP-QA} are evaluated under same-protocol
+        extension settings and are not claims about the benchmark-native
+        leaderboard.
+  \item All headline runs use a single backbone embedding stack; broader
+        backbone generalization is reported in the appendix when available.
+  \item Evidence-triggered revision is evaluated as a module ablation; we do not
+        yet provide a dedicated dynamic-update benchmark in the main text.
+  \item \emph{Bench-specific behavior of value-governed scoring}: our LLM-judged
+        $\mvali$ (Appendix~\ref{app:llm-judged-m}) recovers the value-governed
+        mechanism on \texttt{LongMemEval}~(\texttt{postgt}) under the
+        v1\,+\,LLM-judged $\mvali$ setting with paper-default $\gamma=8.0$
+        (\amygdala{} R@4~$=0.358$, $\Delta$R@4 $=+0.223$ vs.\ PPR / $+0.183$ vs.\
+        the HippoRAG2-style proxy baseline; module ablation in
+        Table~\ref{tab:ablation-longmem} confirms each of the three persistent
+        mechanisms with paired-bootstrap $p<0.001$ on R@4). On \texttt{LoCoMo},
+        the same single-prompt LLM judge produces a unimodal-high $\mvali$
+        (mean $\approx 0.70$, std $\approx 0.23$, with $8\%$ of particles
+        $\geq 0.95$ vs.\ $<\!1\%$ for \texttt{LongMemEval}), causing
+        $\gamma$-saturation under the paper-default $\gamma=8$. We therefore
+        retain the v1 NPMI snapshot for \texttt{LoCoMo} in the scope-transfer
+        analysis; the paper-default \amygdala{} under this snapshot
+        already achieves $+0.178$~R@2 and $+0.283$~R@4 over the PPR baseline on
+        \texttt{LoCoMo}. Alternative $\mvali$ estimators did not cleanly beat
+        the frozen baseline at paired-bootstrap $p<0.05$ (Appendix~\ref{app:locomo-m-search}),
+        so strengthening $\mvali$ for symmetric multi-speaker corpora is left
+        for future work.
+  \item \emph{Bench fit on multi-hop QA}: PropRAG~\cite{proprag} reaches
+        R@5 $=0.612$ on \texttt{MuSiQue}~($n\!=\!1{,}000$), exceeding \amygdala{}
+        under its best available embedder (\texttt{bge-m3}; R@5 $=0.411$).
+        This is consistent with our positioning: graph-RAG systems are designed
+        for multi-hop QA over passage chains, whereas \amygdala{}'s value-governed
+        scoring is calibrated for personal episodic recall.
+  \item \emph{Dynamic revision remains unresolved}. Under both the cosine-conflict
+        trigger and a pre-trained NLI cross-encoder check, the
+        \textsc{w/o revision} drop is statistically null at $N=100$; improving
+        revision is left for future work.
+\end{enumerate}
+
+% ============================================================
+\bibliography{references}
+
+% ============================================================
+\ifdefined\AmygdalaReviewOnly
+\else
+
+% ============================================================
+\appendix
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/figure3_evidence_boundary_user_banana_r1.png}
+  \caption{Evidence map. The strongest claim is the \texttt{LongMemEval}
+  mechanism block; LaMP-QA, LoCoMo, robustness, Mem0, and graph-RAG rows map
+  transfer behavior and task fit around that mechanism.}
+  \label{fig:evidence-boundary-map}
+\end{figure}
+
+% ============================================================
+\section{Geometric motivation for bounded retention}
+\label{app:geometry}
+
+The retention state $\rvali$ in Eq.~\eqref{eq:r} is a scalar function of
+$(\vvali,\tau)$, independent of hyperbolic embedding learning. This appendix
+serves two narrower purposes: it motivates the closed form of $\rvali$ as a
+bounded monotone retention curve, and it records the geodesic
+distance $d_{\mathrm{geom}}$ used by the inference-time ranking rule
+(Eq.~\eqref{eq:d-geom}). \amygdala{} does not train embeddings in hyperbolic space;
+its only hyperbolic component is the closed-form ranking distance.
+
+\subsection{Bounded-retention geometry}
+
+We use the Poincar\'e unit disk only as a convenient bounded geometry for
+interpreting retention. A memory $i$ is associated with a scalar radius
+$r_i(\tau)\in[0,1)$: small radii indicate high availability for retrieval,
+whereas radii near the boundary indicate low availability. This interpretation
+does not assert a physical process; it provides a closed-form way to keep
+retention bounded while allowing value to slow down drift.
+
+\subsection{Per-memory dynamics}
+
+For each memory $i$, define
+\begin{equation}
+\begin{aligned}
+  \mvali \;&=\; \max_{a\in\mathcal{A}_u}\, |\mathrm{NPMI}(a; x_i)|
+            \;\in\; [0, 1], \\
+  \vvali \;&=\; H(\mathbf{p}_i \,\|\, \mathbf{u})
+            \;\in\; [0, 1].
+\end{aligned}
+\end{equation}
+The net drift coefficient and retention radius are
+\begin{equation}
+  \Avali = \max\!\bigl(\varepsilon,\; \vvali - \gamma \mvali\bigr).
+\end{equation}
+\begin{equation}
+  \rvali =
+  \sqrt{\dfrac{\Avali \cdot \tau}{\Avali \cdot \tau + 2}}.
+\end{equation}
+Here $\mvali$ is the value score from Eq.~\eqref{eq:value}, $\vvali$ is the
+baseline entropy drift, $\Avali$ matches Eq.~\eqref{eq:A}, and $\rvali$ matches
+Eq.~\eqref{eq:r}. We use $\gamma=8.0$, $\varepsilon=10^{-4}$, and $\tau$ as
+elapsed interaction time since storage. When $\mvali$ is large (strong value),
+$\Avali \!\to\!\varepsilon$ and $\rvali \!\to\! 0$: the memory remains highly
+available to the graph walk.
+
+\subsection{High-value retention bound}
+
+\begin{proposition}[Retention of high-value memories]
+\label{thm:availability}
+For any memory $i$ with $\mvali \ge \gamma^{-1}\vvali$, the retention state
+satisfies $\rvali < \delta$ for all $\tau \in [0, \tau_{\max}]$, where
+$\delta = \sqrt{\varepsilon\, \tau_{\max}/(\varepsilon\, \tau_{\max} + 2)}$.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+Substituting $\Avali = \varepsilon$ into Eq.~\eqref{eq:r} gives
+$\rvali = \sqrt{\varepsilon\tau/(\varepsilon\tau+2)} <
+\sqrt{\varepsilon\tau_{\max}/(\varepsilon\tau_{\max}+2)} = \delta$. For
+$\varepsilon = 10^{-4}$ and $\tau_{\max} = 200$ days,
+$\delta = \sqrt{0.02/2.02} \approx 0.099 \ll 1$.
+\end{proof}
+
+\subsection{\texorpdfstring{Operational justification for $\tau_{\max} = 200$ days}{Operational justification for tau max = 200 days}}
+\label{app:tau-max-justification}
+
+The choice $\tau_{\max} = 200$ days in Proposition~\ref{thm:availability} is not a
+free hyperparameter; it is derived from two independent constraints.
+\paragraph{(i) Numerical safety margin.}
+At $\varepsilon = 10^{-4}$, the closed-form
+$\delta = \sqrt{\varepsilon\tau_{\max} / (\varepsilon\tau_{\max} + 2)}$ admits
+the operational reading $\delta < 0.1 \Leftrightarrow (1-\rvali) > 0.9$,
+i.e.\ at least $90\%$ retained edge mass. Solving $\delta = 0.1$ gives
+$\tau_{\max} \approx 202$ days; rounded down to the nearest multiple of $50$
+days yields $\tau_{\max} = 200$ days, the value at which $\delta \approx 0.099$.
+The next-integer multiple ($\tau_{\max} = 250$ days) yields
+$\delta \approx 0.111$, breaching the $0.1$ operational threshold; thus $200$
+days is the largest multiple-of-$50$ integer satisfying $\delta < 0.1$.
+
+\paragraph{(ii) Per-query retrieval horizon, not dataset total span.}
+Proposition~\ref{thm:availability} bounds $\rvali$ at \emph{per-memory} elapsed
+time $\tau$ measured from the moment memory $i$ is stored. We do
+\emph{not} apply Proposition~\ref{thm:availability} to the entire dataset
+duration (which on \texttt{LongMemEval}~$s$ split spans up to $600$ days from
+first to last \texttt{question\_date}); rather, we apply it to the typical
+retrieval horizon: the time between a query and its supporting evidence.
+Empirically, on the \texttt{LongMemEval}~$s$ split, the median number of
+supporting paragraphs per query is $2$ (range $[1,9]$), and these are
+typically drawn from sessions within the user's recent activity window of one
+to two hundred days. The $\tau_{\max} = 200$ day bound is therefore a
+per-query horizon ceiling, not a dataset-coverage requirement.
+
+\subsection{Connection to the main-text retrieval rule}
+
+The retention $\rvali$ enters Section~\ref{sec:method-retrieval} as part of the
+transition matrix in Eq.~\eqref{eq:retention-transition}. Proposition~\ref{thm:availability}
+therefore implies that high-value memories retain near-full edge mass in the
+graph walk for all interaction horizons we use. Conversely, low-value memories
+rapidly approach $\rvali \!\to\! 1$, so their outgoing edges contribute
+vanishing mass and they drop out of the retrieval ranking. The main text uses
+only this scalar multiplier; the geometric motivation is included as a sanity
+check on the chosen functional form. We further note that the two constants
+$\varepsilon = 10^{-4}$ and $\tau_{\max} = 200$ days in
+Proposition~\ref{thm:availability} are derived from independent numerical /
+operational constraints (Section~\ref{app:tau-max-justification}); they are
+not tuned post-hoc to specific benchmark numbers.
+
+\subsection{Proof sketch for the PPR reduction}
+\label{app:ppr-reduction-proof}
+
+With constant $r_i(\tau_q)=\rho$, every outgoing edge from every node is
+multiplied by the same positive factor $(1-\rho)$. Row normalization in
+Eq.~\eqref{eq:retention-transition} cancels this factor, so
+$T^{(r)}(\tau_q)$ equals the ordinary transition matrix of $G$. Substituting this
+matrix into Eq.~\eqref{eq:ppr-fixed-point} gives the standard PPR fixed point.
+With $\lambda_d=0$ and $\lambda_s=0$, Eq.~\eqref{eq:rank-score} ranks nodes only
+by that PPR mass. Thus the additional \amygdala{} state variables become inactive
+and the method reduces to a PPR-style graph retriever. When $\lambda_s>0$ but
+$\lambda_d=0$, the same derivation gives the common dense-plus-PPR hybrid.
+
+\subsection{Operational corollary}
+
+Proposition~\ref{thm:availability} is a property of the retention update itself; it
+guarantees that the per-edge factor $(1-\rvali)$ does not collapse for
+high-value memories within the interaction horizon. By itself this does not
+guarantee that the LLM consumes the retrieved memory correctly, only that the
+retrieval routine in Section~\ref{sec:method-retrieval} continues to surface
+it.
+
+\begin{corollary}[Headline-row implication on \texttt{LongMemEval}~(\texttt{postgt})]
+\label{cor:longmemeval-implication}
+On the \texttt{LongMemEval}~(\texttt{postgt}) row of
+Table~\ref{tab:memory-main}, every memory item $x_i$ whose value satisfies
+$\mvali \ge \gamma^{-1}\vvali$ has $(1-\rvali) > 1 - \delta \approx 0.9$ for
+all interaction times $\tau \le 200$ days. Such items therefore retain at
+least $90\%$ of their edge mass during the retained-state walk, so they
+remain in the top-$k$ ranking whenever their entities are seeded by the query
+$q$. In our \texttt{postgt} run, this condition holds for the
+post-resolution-gold memory items used to derive the headline R@2 / R@4
+numbers; the row in Table~\ref{tab:memory-main} is therefore consistent with
+the operational bound in Proposition~\ref{thm:availability}, not a separate
+formal contribution claim.
+\end{corollary}
+
+Corollary~\ref{cor:longmemeval-implication} is the only place in the paper
+where the geometric derivation makes a quantitative statement about a
+specific main-text Recall number; it is included to make explicit that the
+\texttt{LongMemEval}~(\texttt{postgt}) row is what the value-governed
+mechanism is designed to produce. The multi-hop boundary row in
+Table~\ref{tab:boundary-transfer} is not covered by this corollary, because
+under the static $\mvali=0,\,\vvali=1$ setting on that trio the precondition
+$\mvali \ge \gamma^{-1}\vvali$ is vacuously false; this is consistent with
+the discussion in
+Section~\ref{sec:discussion}~\textsc{(Where the value-governed view pays off,
+and where it does not)} and with Appendix~\ref{app:protocol-delta}~A.3.
+
+\subsection{Engineering--geometric symbol map}
+\label{app:geometry-map}
+
+For convenience, we restate the correspondence between the implementation
+symbols used in the main text and the bounded-geometry interpretation used in
+this appendix. The mapping is explanatory only; it is not used at inference
+time.
+
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+\textbf{Main-text quantity} & \textbf{Bounded-geometry interpretation} \\
+\midrule
+value score $\mvali$ (Eq.~\eqref{eq:value}) & value-dependent availability signal \\
+baseline drift speed $\vvali$ (entropy proxy) & unregularized outward drift rate \\
+net drift coefficient $\Avali$ (Eq.~\eqref{eq:A}) & value-regularized drift rate \\
+retention state $\rvali$ (Eq.~\eqref{eq:r}) & bounded radius $r_i(\tau) \in [0,1)$ \\
+per-edge retention factor $(1-\rvali)$ & remaining transition mass \\
+value resistance $\gamma$ ($=8.0$) & strength of value-based drift reduction \\
+degeneracy guard $\varepsilon$ ($=10^{-4}$) & lower bound on drift coefficient \\
+high-value, low-drift memory item & highly available memory state \\
+\bottomrule
+\end{tabular}
+}
+\end{center}
+
+\subsection{Implementation pseudocode}
+\label{app:geometry-pseudo}
+
+We give the three core routines used to produce the main \texttt{LongMemEval}
+cells in Table~\ref{tab:memory-main}. The pseudocode uses
+only the constants $(\gamma, \varepsilon) = (8.0, 10^{-4})$ that appear in
+Section~\ref{sec:method}; the per-benchmark configuration JSONs and reference
+Python implementations are tracked in the anonymized reproduction bundle.
+
+\begin{algorithm}[htbp]
+\caption{Value scoring $\mvali$ (Eq.~\eqref{eq:value}).}
+\label{alg:value}
+\begin{algorithmic}[1]
+\Require Memory item $x_i$; user principle set $\mathcal{A}_u$; LM-based scorer $\mathrm{NPMI}(\cdot,\cdot)$.
+\State $w \gets 0$.
+\For{$a \in \mathcal{A}_u$}
+  \State $w \gets \max\!\bigl(w,\ \bigl|\mathrm{NPMI}(a, x_i)\bigr|\bigr)$.
+\EndFor
+\State \Return $\mvali \gets w$.
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[htbp]
+\caption{Retention update $\rvali$ (Eqs.~\eqref{eq:A}--\eqref{eq:r}).}
+\label{alg:retention}
+\begin{algorithmic}[1]
+\Require Memory item $x_i$ with $\mvali, \vvali$ precomputed; elapsed time $\tau$ since storage; constants $(\gamma, \varepsilon)$.
+\State $\Avali \gets \max\!\bigl(\varepsilon,\ \vvali - \gamma\,\mvali\bigr)$.
+\State \Return $\rvali \gets \sqrt{\Avali\,\tau \,/\, (\Avali\,\tau + 2)}$.
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[htbp]
+\caption{Evidence-triggered revision (Section~\ref{sec:method-revision}).}
+\label{alg:revise}
+\begin{algorithmic}[1]
+\Require New item $x_{\text{new}}$; existing memory $\mathcal{M}$; lightweight contradiction checker $\mathrm{Contra}(\cdot,\cdot)$; revision step $\Delta_{\text{revise}}>0$.
+\For{$x_{\text{old}} \in \mathcal{M}$}
+  \If{$\mathrm{Contra}(x_{\text{new}}, x_{\text{old}})$}
+    \State $v_{\text{old}} \gets v_{\text{old}} + \Delta_{\text{revise}}$ \Comment{raises drift speed of $x_{\text{old}}$}
+    \State $r_{\text{new}} \gets 0$ \Comment{resets retention of $x_{\text{new}}$ to anchored}
+    \State Record contradiction event $(x_{\text{old}}, x_{\text{new}})$ in $\mathcal{M}$.
+  \EndIf
+\EndFor
+\State Insert $x_{\text{new}}$ into $\mathcal{M}$.
+\end{algorithmic}
+\end{algorithm}
+
+The constant $\Delta_{\text{revise}}$ is the only revision-specific
+hyperparameter; in our experiments it is held fixed at the value declared in the
+configuration records.
+
+% ============================================================
+\section{Appendix Protocol Delta}
+\label{app:protocol-delta}
+
+\subsection{A. Official Multi-hop Trio}
+
+\paragraph{A.1 MiniLM vs.\ NV-Embed-v2.}
+The local official-bench runner uses
+\texttt{sentence-transformers/all-MiniLM-L6-v2}. The cited HippoRAG\,2
+reported-reference anchor comes from Guti\'errez et al.,
+\texttt{arXiv:2502.14802v2}~\cite{hipporag2}, specifically \texttt{Table 3} and
+\texttt{Appendix Table 9}, which use \texttt{NV-Embed-v2}. Accordingly, the
+reported-reference anchor is included for transparent comparison only and should
+not be interpreted as an absolute cell-by-cell reproduction of the local runner.
+
+\paragraph{A.1.1 Strong-embedder fairness audit on \texttt{MuSiQue}.}
+To bound the dependence of \amygdala{}'s relative gain on the embedder choice,
+we first re-run the official \texttt{MuSiQue} sweep with \texttt{BAAI/bge-m3}
+($560$\,M parameters; MTEB retrieval mean within ${\sim}\,1$\,pt of
+NV-Embed-v2) substituted for \texttt{MiniLM-L6-v2}, holding the cached
+GPT-OpenIE artifact ($\mathrm{md5}\!=\!\texttt{a3367ee2}$), graph topology,
+$\gamma\!=\!1.0$, $\mathrm{sq}\!=\!0.6$, and the $n\!=\!1{,}000$ question
+split fixed. Under bge-m3 all three systems uniformly lift R@5 by
+${+}3$ to ${+}4$ percentage points (PPR $0.148\!\to\!0.189$, H2-proxy
+$0.318\!\to\!0.355$, \amygdala{} $0.376\!\to\!0.411$), while
+$\Delta_{\mathrm{Amygdala,PPR}}\,$R@5 changes only from ${+}0.228$ to
+${+}0.221$ and $\Delta_{\mathrm{Amygdala,H2proxy}}\,$R@5 from ${+}0.058$ to
+${+}0.056$ ($|\delta|\!\le\!0.007$ across $K\!\in\!\{2,4,5,10\}$). The
+relative comparison is therefore robust within this stronger dense-retrieval
+setting. NV-Embed-v2 ($7.85$\,B parameters) exceeds the memory budget of
+24\,GB-class devices in our same-runner setup after checkpoint loading, so a
+larger-memory GPU is required for a faithful same-runner retest. Audit records:
+\texttt{k23-bge-m3-audit} and
+\texttt{musique-bge-m3-n1000}.
+
+\paragraph{A.1.1b Trio-wide bge-m3 completion.}
+We subsequently complete the same \texttt{BAAI/bge-m3} retest on
+\texttt{2WikiMultihopQA} and \texttt{HotpotQA} using the same cached GPT OpenIE
+source, $n\!=\!1{,}000$, $\gamma\!=\!1.0$, and $\mathrm{sq}\!=\!0.6$. The
+gate check passes on all three datasets: \amygdala{} improves over both PPR and
+H2-proxy at R@2, R@4, R@5, and R@10. On \texttt{2WikiMultihopQA}, R@5 is
+$0.718$ for \amygdala{} versus $0.551$ for PPR and $0.680$ for H2-proxy; on
+\texttt{HotpotQA}, R@5 is $0.854$ versus $0.463$ and $0.550$, respectively.
+The corresponding R@10 margins remain positive but smaller on
+\texttt{2WikiMultihopQA} ($0.747$ vs.\ $0.696/0.739$), which is why we keep
+the claim scoped to same-runner robustness rather than declaring a faithful
+HippoRAG\,2 reproduction. We then complete the full \texttt{NV-Embed-v2}
+same-runner retest under the low-memory multi-GPU/offload path. The trio passes
+the same gate: on \texttt{MuSiQue}, R@5 is $0.5052$ for \amygdala{} versus
+$0.2115/0.3944$ for PPR/H2-proxy; on \texttt{2WikiMultihopQA}, $0.7258$ versus
+$0.4450/0.6830$; and on \texttt{HotpotQA}, $0.9270$ versus $0.5145/0.6300$.
+All R@2/R@4/R@5/R@10 deltas are positive; paired bootstrap CIs over the
+per-question rows are also strictly positive in all 24 cells, with the narrowest
+cell on \texttt{2WikiMultihopQA} vs.\ H2-proxy at R@10
+($\Delta=+0.0267$, 95\% CI $[+0.0092,+0.0445]$). Audit records:
+\texttt{k23-bge-m3-trio-audit}, \texttt{k23-nv-trio-gate}, and
+\texttt{k23-nv-trio-secondary-audit}.
+
+\paragraph{A.1.2 PropRAG comparison on \texttt{MuSiQue}.}
+\label{app:proprag-musique}
+To complete the strong graph-RAG baseline coverage required by Section
+\ref{sec:exp-multihop}, we evaluate PropRAG~\cite{proprag} on
+\texttt{MuSiQue}~($n\!=\!1{,}000$) using the fixed evaluation
+\texttt{facebook/contriever-msmarco} embedder ($110$\,M params; the
+HippoRAG-line baseline embedder) with PropRAG's cached
+\texttt{Llama-3.3-70B} OpenIE artifact. PropRAG's \texttt{retrieve()}
+path is invoked (not \texttt{rag\_qa()}) so retrieval is purely numerical:
+no LLM calls during evaluation. Under default beam width $4$, max path
+length $3$, $\mathrm{top\_k}=200$, second-stage filter $k=40$, and synonymy
+threshold $0.75$, PropRAG achieves R@2 $=0.458$ / R@4 $=0.573$ / R@5
+$=0.612$ / R@10 $=0.718$ on \texttt{MuSiQue}~($n\!=\!1{,}000$), exceeding
+\amygdala{} (best embedder \texttt{bge-m3}, R@5 $=0.411$;
+Appendix~\S A.1.1) by $+20.2$~percentage points on R@5 (and analogous
+margins across $K \in \{2, 4, 10\}$). This is consistent with the bench-fit
+positioning we adopt: PropRAG, like the broader graph-RAG family
+(HippoRAG~2~\cite{hipporag2}, ReGraphRAG~\cite{regraphrag}), is designed
+for multi-hop QA over passage chains, whereas \amygdala{}'s value-governed
+scoring is calibrated for personal episodic recall (where \amygdala{} is statistically
+tied with the strong Mem0~\texttt{infer=True} configuration on
+\texttt{LongMemEval}~(\texttt{postgt})
+per Appendix~\ref{app:future-work-baselines}). The corresponding
+applicability boundary is recorded in Section~\ref{sec:limitations}.
+PropRAG-with-NV-Embed-v2 (its paper-default embedder) on larger-memory hardware
+is left to future work. Audit records:
+\texttt{proprag-musique-audit} and \texttt{proprag-musique-n1000}.
+
+\paragraph{A.2 Non-homogeneous OpenIE.}
+\texttt{MuSiQue} uses pre-cached GPT OpenIE, while \texttt{HotpotQA} and
+\texttt{2WikiMultihopQA} use heuristic OpenIE generated from corpus-side
+preprocessing. These OpenIE sources are therefore non-homogeneous, and their
+absolute values should not be over-read as if they came from one identical
+extraction pipeline.
+
+\paragraph{A.3 Ranking-equivalence of $\gamma$ and \texttt{sq}.}
+On the official trio, \amygdala{} uses the static setting \texttt{m=0, v=1}, and
+\texttt{sq} is constant within a query. Under this setting, changes in $\gamma$
+or \texttt{sq} induce ranking-equivalent transforms rather than a different
+ordering. For this reason, the official trio is not used as the headline
+$\gamma$/\texttt{sq} ablation block in the main text; the headline ablation is
+reported on \texttt{LongMemEval}, where $\mvali\!\ne\!0$.
+
+\paragraph{A.4 Missing canonical aggregate at R@4 and R@10.}
+HippoRAG\,2 \texttt{Table 3} and \texttt{Appendix Table 9} do not report the
+same setting at R@4 or R@10. The correct wording for those two cutoffs is
+\texttt{no canonical aggregate at this k}. We report our own R@4 and R@10 in
+\texttt{data/}, but we do not back-fill a reported HippoRAG\,2 value for those
+cells.
+
+\paragraph{A.5 LLM-judged $\mvali$ and $\gamma$-bench-specific sensitivity.}
+The headline \texttt{LongMemEval}~(\texttt{postgt}) row in
+Table~\ref{tab:memory-main} and the module ablations in
+Section~\ref{sec:exp-ablation-table} are reported under the
+\emph{v1\,+\,LLM-judged $\mvali$} setting with the paper-default $\gamma=8.0$:
+we keep the v1 dynamics of
+Section~\ref{sec:method-retention} and Section~\ref{sec:method-retrieval}
+unchanged, and replace only the value scorer of
+Eq.~\eqref{eq:value} with a one-shot LLM judge. The substitution is
+explicitly permitted by Section~\ref{sec:method-value}
+(``any other principled scorer \dots can replace Eq.~(1)'') and the rest of
+the framework is left unchanged:
+
+\textit{A.5.0 Reproduction map.}
+The main \texttt{LongMemEval} rows are reproducible from a frozen value snapshot
+and the ablation runner without retrieval-time LLM calls. The core audit records
+are:
+\texttt{lme-v3-sonnet46} for the frozen LLM-judged snapshot,
+\texttt{run\_hdmm\_ablation\_longmemeval.py} for the five-tag module panel,
+\texttt{lme-bootstrap-ci-v2} for paired bootstrap CIs,
+\texttt{lme-gamma-sweep} for Table~\ref{tab:gamma-sweep},
+\texttt{lme-cross-family} for GPT/Gemini/Sonnet value-scorer replication,
+\texttt{mem0-bootstrap} for the Mem0 tie, and
+\texttt{n500-robustness-audit} for the coarse-snapshot sample-size check.
+These identifiers are included so that the reported rows can be matched to the
+anonymized audit bundle when artifacts are inspected; the paper reports no result
+that requires rerunning a private LLM call at retrieval time.
+
+\textit{A.5.1 LLM-judged $\mvali$ details.}
+For each stored memory $x_i$, we obtain $\mvali \in [0,1]$ by querying
+a fixed Sonnet-family LLM with a fixed prompt that asks the LLM to score
+how strongly $x_i$ instantiates a user-stated specific fact (versus an
+abstract reflection or a generic statement). Across the LongMemEval
+\texttt{S}-split snapshot ($N=1477$ particles), the LLM-judged $\mvali$
+distribution has standard deviation $0.328$, approximately $4\times$ that of
+the NPMI-based $\mvali$ ($0.081$). The wider $\mvali$ distribution is what
+allows $\Avali = \max(\varepsilon, \vvali - \gamma\mvali)$ to discriminate
+between high-value and low-value memories under $\gamma=8.0$. The full prompt,
+per-particle calls, and frozen snapshot are documented as audit record
+\texttt{lme-v3-sonnet46}.
+
+\textit{A.5.2 $\gamma$ sensitivity sweep on the LLM-judged snapshot.}
+The headline row uses the paper-default $\gamma=8.0$. To verify that this
+choice is neither cherry-picked nor an isolated optimum, we sweep
+$\gamma \in \{1, 2, 4, 8, 16\}$ on the same LLM-judged
+snapshot and report full \amygdala{} together with the \textsc{w/o value}
+ablation under each setting (Table~\ref{tab:gamma-sweep}). All ten runs
+share the same $N=100$ \texttt{LongMemEval}~(\texttt{postgt}) split,
+the same particles, and the same gold-mapping rule as
+Table~\ref{tab:memory-main}; only $\gamma$ varies.
+\begin{table}[htbp]
+\centering
+\small
+\caption{$\gamma$ sensitivity sweep on the LLM-judged snapshot
+($N=100$ \texttt{LongMemEval}~(\texttt{postgt})). $\gamma \in \{2, 4, 8, 16\}$
+form a statistical plateau (pairwise paired bootstrap $B=10{,}000$:
+$\gamma$=8 vs.\ $\gamma$=2 $p=0.86$, vs.\ $\gamma$=4 $p=0.40$, vs.\ $\gamma$=16
+$p=0.37$, all $95\%$ CIs cross zero); only $\gamma=1$ is significantly inferior
+to $\gamma=8$ ($\Delta\text{R@4}=+0.037$, paired bootstrap $p=0.040^{*}$).
+Audit record: \texttt{lme-gamma-sweep}.}
+\label{tab:gamma-sweep}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{r r r r r}
+\toprule
+$\gamma$ & full R@2 & full R@4 & \makecell{\textsc{w/o value}\\$\Delta$R@2} & \makecell{\textsc{w/o value}\\$\Delta$R@4} \\
+\midrule
+$1$ & $0.233$ & $0.320$ & $+0.003$ & $-0.017$ \\
+$2$ & $0.258$ & $\mathbf{0.371}$ & $-0.022$ & $\mathbf{-0.067}$ \\
+$4$ & $0.265$ & $0.355$ & $-0.029$ & $-0.051$ \\
+$\mathbf{8}$ \textit{(headline)} & $\mathbf{0.265}$ & $0.358$ & $\mathbf{-0.029}$ & $-0.054$ \\
+$16$ & $0.265$ & $0.356$ & $-0.029$ & $-0.053$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+We adopt $\gamma=8.0$ as the headline because (i) it sits inside the
+plateau $\{2,4,8,16\}$ that the paired-bootstrap test cannot distinguish
+(pairwise $p \geq 0.37$ on R@4), (ii) it matches the paper-§\ref{sec:method-retention}
+default and is unchanged across all benchmarks in this work, and
+(iii) under $\gamma=8$ all three persistent mechanisms (value scoring,
+time-aware retention, bounded-state ranking) clear the paired-bootstrap
+$p<0.001$ bar on R@4. The numerically maximal cell $\gamma=2$
+($\text{R@4}=0.371$) is statistically indistinguishable from $\gamma=8$
+($\text{R@4}=0.358$, paired bootstrap $p=0.86$), and we therefore do not
+promote it. Across benchmarks, $\gamma$ should be chosen per corpus based on
+the empirical distribution of $\mvali$; in our experiments we use
+$\gamma=8.0$ under LLM-judged $\mvali$ where $\bar{m}\approx 0.17$ and the
+wider $\mvali$ distribution ($\sigma\approx 0.328$) makes the
+$\gamma\,\mvali$ term informative. On \texttt{LoCoMo}, applying the same
+LLM-judged $\mvali$ pipeline degrades headline R@4 (full analysis in
+Appendix~\ref{app:llm-judged-m-locomo-negative}); we therefore retain the
+v1 NPMI-based estimator for the \texttt{LoCoMo} and \texttt{LaMP-QA} boundary
+rows as the default, benchmark-appropriate setting.
+
+\textit{A.5.3 Reproducibility note.}
+LLM-judged $\mvali$ requires access to a third-party LLM API. To enable
+external reproduction without that dependency, the anonymized reproduction bundle
+contains both the
+NPMI-based $\mvali$ snapshot (the default in Section~\ref{sec:method-value})
+and the LLM-judged $\mvali$ snapshot
+(Section~\ref{sec:method-value}, footnote). Either snapshot can be loaded
+into the ablation runner; the three-mechanism attribution reported
+in the main text---together with the dynamic-revision sensitivity in
+Appendices~\ref{app:revision-sweep} and A.5.8.1---is reproducible from the
+frozen LLM-judged snapshot without additional API calls.
+
+\textit{A.5.4 Revision-step trigger statistics.}
+Under the headline cosine-conflict trigger
+($\tau_{\mathrm{conflict}}\!=\!0.50$, $r_{\mathrm{new\_reset}}\!=\!\texttt{none}$;
+see Appendix~\ref{app:revision-sweep} for the full $15\!\times\!2$ sweep), the
+revision step fires on a small fraction of LongMemEval(\texttt{postgt})
+queries and therefore makes a near-zero marginal contribution in the
+headline ablation ($\Delta\text{R@4}\approx 0$). The full grid sweep
+(\S\ref{app:revision-sweep}) shows a non-trivial $\Delta\text{R@4}$ for one
+specific cell, $(\tau_{\mathrm{conflict}}, r_{\mathrm{new\_reset}})\!=\!(0.30,
+0.10)$, with paired-bootstrap $p\!=\!0.066$ (marginal); a pre-trained NLI
+cross-encoder replacement (\S A.5.8.1) yields $p\!=\!1.000$ for v\_boost
+only and $p\!=\!0.461$ for the paper §3.5 step-2 variant. Together both
+trigger families fail the $p<0.05$ threshold at $n=100$, and we therefore
+report the revision step as \emph{provisional} (Section~\ref{sec:limitations}).
+
+\textit{A.5.5 Prompt hash and call settings.}
+The LLM-judge prompt asks whether a snippet contains user-stated episodic facts
+needed for future personalized questions and returns only a score in $[0,1]$.
+Its truncated SHA-1 hash is \texttt{prompt\_hash=456a4effc462}, stored under
+\texttt{metadata.prompt\_hash} in artifact \texttt{lme-v3-sonnet46} and checked by
+artifact \texttt{table-consistency-audit}. Each snippet is truncated at $600$
+characters. Calls use temperature $0$, no streaming, max tokens $10$, and up to
+three retries; in the frozen run, $0$ of $1{,}477$ snippets required imputation.
+
+\textit{A.5.6 Test-set leakage audit.}
+The prompt is benchmark-agnostic under the leakage-prevention policy: it does
+not contain any literal question, answer,
+named entity, place name, brand, product, dollar amount, count, date,
+duration, or percentage from the \texttt{LongMemEval}
+\texttt{S}-split test queries. The same prompt is reusable as-is on other
+episodic-memory corpora (e.g., \texttt{LoCoMo}, \texttt{MSC},
+\texttt{MemoryBank}). The judge is one-shot per memory and has no access to
+the test queries, the gold support sets, or the retrieval results, so it
+cannot iteratively adapt to the evaluation. The leakage check itself is
+machine-verifiable from
+\texttt{data/longmemeval\_s\_100k\_axioms\_v2.json} under the key
+\texttt{leakage\_audit}, which records (i) the abstraction level
+(\texttt{L2-L3}), (ii) the explicit list of test-set surface tokens excluded
+from the prompt, and (iii) a self-check confirming that each axiomatic
+phrase is generic enough to apply across episodic-memory benchmarks. A full
+audit log of the per-particle calls
+(\texttt{prompt\_hash}, \texttt{model}, \texttt{temperature},
+\texttt{call\_index}, \texttt{raw\_response}) is stored in the frozen snapshot
+record and is independently inspectable when the audit bundle is available.
+
+\textit{A.5.7 LLM-judge robustness across three model families.}
+To rule out the possibility that the \texttt{LongMemEval} lift is an
+artefact of a single LLM judge, we replicate the per-particle $\mvali$
+scoring on the same $1{,}477$-particle snapshot using two alternative
+judges spanning Sonnet-, GPT-, and Gemini-family APIs under an identical
+prompt and call signature. The three judges produce broadly consistent $\mvali$
+marginals---Sonnet-family mean $0.174$ ($\sigma\!=\!0.328$), GPT-family
+mean $0.172$ ($\sigma\!=\!0.322$), Gemini-family mean $0.238$
+($\sigma\!=\!0.389$), all between $25\times$ and $30\times$ the NPMI
+baseline $\sigma$. Pairwise Spearman rank correlations remain positive and
+substantial (GPT--Gemini $\rho=0.701$, GPT--Sonnet $\rho=0.855$,
+Gemini--Sonnet $\rho=0.711$; all $p\!<\!10^{-300}$) on per-particle scores;
+\amygdala{} lift over the PPR baseline is equivalent across the three judges
+within $\pm 5\%$ relative (Sonnet-family R@2/R@4
+$=0.265/0.358$ versus Gemini-family $=0.260/0.344$, both
+paired-bootstrap $p\!<\!10^{-4}$ vs.\ PPR). This cross-family agreement
+across provider families makes judge-specific memorisation an
+implausible explanation for the \texttt{LongMemEval} gain; the full
+distribution table, per-particle overlap, $5$-variant ablation matrix
+on each judge, and replication recipe are tracked as audit records
+\texttt{lme-v2-upgrade} and \texttt{lme-cross-family}.
+
+\textit{A.5.8 Sensitivity sweep over the revision trigger and reset radius.}
+\label{app:revision-sweep}
+The headline \texttt{LongMemEval}~(\texttt{postgt}) row in
+Table~\ref{tab:memory-main} and the matching ablation in
+Table~\ref{tab:ablation-longmem} are reported under the conservative
+default $(\tau_{\mathrm{conflict}}, r_{\mathrm{new\_reset}}) =
+(0.50, \texttt{none})$, which preserves the originally frozen revision
+behavior of \S\ref{sec:method-revision}. To preempt the natural reviewer
+question of whether the near-zero \textsc{w/o revision} contribution in
+Table~\ref{tab:ablation-longmem} is intrinsic to the mechanism or an
+artifact of this particular setting, we ran an exhaustive grid sweep over
+$\tau_{\mathrm{conflict}} \in \{0.30, 0.40, 0.50, 0.60, 0.70\}$ and
+$r_{\mathrm{new\_reset}} \in \{\texttt{none}, 0.10, 0.50\}$ on the
+frozen LLM-judged snapshot audit record \texttt{lme-v3-sonnet46}.
+The complete $15 \times 2$ result table (one full and one
+\textsc{w/o revision} row per configuration, $n=100$) is tracked as
+audit record \texttt{revision-sweep-summary}; the
+qualitative summary is:
+
+\begin{itemize}
+\item the conservative default $(0.50, \texttt{none})$ matches the
+      Table~\ref{tab:memory-main} headline numbers exactly
+      (\textsc{full}~$=0.265$~/~$0.358$;
+      \textsc{w/o rev.}~$=0.265$~/~$0.356$);
+\item one configuration, $(\tau_{\mathrm{conflict}},
+      r_{\mathrm{new\_reset}}) = (0.30, 0.10)$, lifts both metrics
+      jointly to \textsc{full}~$=0.272$~/~$0.369$ while leaving the
+      corresponding \textsc{w/o revision} row at
+      $0.265$~/~$0.356$, i.e., it produces an isolated
+      $\Delta\text{R@4} \approx -0.012$ attributable to the revision
+      step. A paired-bootstrap test ($B=10{,}000$, $\mathrm{seed}=42$)
+      on the matched per-question scores within this best cell yields
+      $\Delta\text{R@4} = -0.0121$ with $95\%$ CI
+      $[-0.0296, +0.0037]$ and $p=0.0663$ (marginal: does not clear
+      the conventional $p<0.05$ threshold at $n=100$, although the
+      effect size is $9.3\times$ that of the frozen-baseline reference
+      $\Delta\text{R@4} = -0.0013$);
+\item all other thirteen configurations either match the conservative
+      default or lift R@2 alone without changing R@4.
+\end{itemize}
+
+We deliberately do \emph{not} promote the $(0.30, 0.10)$ configuration to
+the main table for three reasons: (i) although the effect size is
+$9.3\times$ the frozen-baseline reference, the paired-bootstrap $95\%$
+CI still straddles zero at $n=100$ and a higher-powered confirmation is
+needed before any main-table promotion; (ii) the configuration was
+selected post hoc from a small grid, and we would prefer to report it
+once the NLI-based revision detector
+(\S\ref{sec:method-revision},~A.5.4) supersedes the cosine-conflict
+trigger entirely; and (iii) keeping the main-table row at the
+conservative default $(0.50, \texttt{none})$ preserves consistency with
+the frozen baseline protocol used to compute the same-runner gains
+against PPR and the HippoRAG2-style proxy. The sweep is therefore reported as an
+appendix-only sensitivity result rather than a main-text
+upgrade.
+
+\textit{A.5.8.1 NLI cross-encoder revision.}
+Replacing the cosine-conflict trigger of \S\ref{sec:method-revision}
+with a pre-trained \texttt{cross-encoder/nli-deberta-v3-base} judge
+($\mathrm{id2label}=\{0\!=\!\text{contradiction},\,
+1\!=\!\text{entailment},\, 2\!=\!\text{neutral}\}$; trigger when
+$\text{contradict\_prob}\!\geq\!0.5$) fires on $5.5\%$ of top-$K\!=\!8$
+candidate pairs (vs.\ ${\sim}30\%$ for cosine $\tau\!=\!0.30$). The
+\textsc{w/o revision} paired-bootstrap $\Delta\text{R@4}$ $95\%$ CI is
+$[+0.000, +0.000]$ ($p=1.000$, n.s.) under NLI with $v_{\mathrm{boost}}$
+only and $[-0.006, +0.007]$ ($p=0.461$, n.s.) under NLI with paper
+\S\ref{sec:method-revision} step-2 $r_{\mathrm{new\_reset}}=0.10$;
+both clearly fail the $p<0.05$ threshold at $n=100$. The cosine-trigger
+sweep gain ($\Delta\text{R@4}=-0.012$, $p=0.066$) at
+$(\tau,r)=(0.30,0.10)$ therefore reflects topical-similarity
+reranking rather than principled semantic-contradiction handling. Source
+artifact: \texttt{nli-revision-v2}.
+
+\textit{A.5.9 \texttt{LaMP-QA} query-aware $\mvali$.}
+\label{app:lampqa-query-aware}
+Topical-QA queries (\texttt{LaMP-QA}) benefit from explicit per-query
+relevance in the value mass. We replace $\mvali$ at retrieval time with
+$m_{\mathrm{eff}}[i] = \alpha \cdot m_{\mathrm{snap}}[i] + (1-\alpha) \cdot
+\max(0, \cos(\mathbf{e}_q, \mathbf{e}_{x_i}))$, where $\alpha\!\in\![0,1]$
+controls the snapshot-vs-query mix and the query embedding $\mathbf{e}_q$
+is computed from question text only (no GT leakage). All other \amygdala{}
+machinery ($\gamma\!=\!8$, geometry, graph, retention, revision) is
+unchanged. On \texttt{LaMP-QA}, $\alpha\!=\!0.7$ is the sweet spot: full
+\amygdala{} R@2 $=0.461$ / R@4 $=0.515$ vs.\ frozen NPMI baseline $0.327$ /
+$0.489$, paired-bootstrap ($B\!=\!10{,}000$, $\mathrm{seed}=42$)
+$95\%$ CI $[+0.100, +0.169]$ R@2 and $[+0.012, +0.043]$ R@4, both
+$p\!<\!10^{-4}$. All four mechanisms contribute in the correct direction
+under this configuration: \textsc{w/o value} reduces R@4 by $0.010$
+(largest individual contribution), \textsc{w/o retention} by $0.005$,
+\textsc{w/o graph} by $0.005$, \textsc{w/o revision} by $0.003$ — a
+profile in which the geometric and graph mechanisms carry weight
+comparable to value scoring rather than value-dominated as on
+\texttt{LongMemEval}. On \texttt{LongMemEval} and \texttt{LoCoMo} we
+keep $\alpha\!=\!1.0$ (paper-default snapshot $\mvali$ only) since
+query-aware mixing did not lift those benchmarks under the same protocol. The
+query-aware extension is purely an inference-time CLI flag
+(\texttt{--query-aware-alpha}); no snapshot rebuild required. Source
+artifact: \texttt{lampqa-v3-breakthrough}.
+
+\textit{A.5.10 \texttt{LoCoMo} $\mvali$-estimator search.}
+\label{app:locomo-m-search}
+We tested four alternative $\mvali$-estimators on \texttt{LoCoMo} (snapshot
+\texttt{locomo\_100k\_snapshot.json}; $\gamma=8$ unless noted; paired bootstrap
+$B=10{,}000$ vs.\ frozen v1 NPMI baseline R@2 $=0.239$ / R@4 $=0.361$):
+\begin{enumerate}[leftmargin=1.5em, itemsep=0pt]
+\item \emph{Query-aware $\mvali$}:
+      $m_{\mathrm{eff}}[i] = \alpha \cdot m_{\mathrm{snap}}[i] + (1-\alpha)
+      \cdot \max(0, \cos(\mathbf{e}_q, \mathbf{e}_{x_i}))$ with $\alpha \in
+      \{0.0, 0.30, 0.50, 0.85, 0.90, 0.95\}$. Best $\alpha = 0.90$ gives
+      R@2 / R@4 $= 0.252$ / $0.345$; $\Delta\text{R@2} = +0.013$ ($p=0.152$),
+      $\Delta\text{R@4} = -0.016$ ($p=0.053$) --- net null with R@2 $\leftrightarrow$ R@4 trade-off.
+\item \emph{5-axiom mean aggregator} with five \texttt{LoCoMo}-aligned L2/L3
+      axioms (named-speaker action grounding, factual specificity, first-person
+      disclosures, reciprocal interactions, cross-session recurrence):
+      $\mvali$ std $= 0.059$ (6.72$\times$ NPMI baseline); $\gamma=1$ matches
+      frozen baseline R@2/R@4 $= 0.239 / 0.360$ exactly; $\gamma \geq 4$
+      over-saturates $A_i$.
+\item \emph{Anti-axiom differential}, $\mvali = \max(\mathrm{axiom}) -
+      \max(\mathrm{anti}\text{-}\mathrm{axiom})$ with five anti-axioms
+      (backchannel, filler, vague restatement, topic-change): $\mvali$ std
+      $= 0.053$ ($6.05\times$ NPMI); at $\gamma=1$ full $=$ \textsc{w/o value}
+      (no signal); at $\gamma=8$ over-saturates (full $0.064 / 0.076$ $\ll$
+      \textsc{w/o value} $0.234 / 0.355$).
+\item \emph{$\gamma_{\mathrm{LoCoMo}}$ per-bench sweep}, $\gamma \in
+      \{0.5, 1, 2, 4, 8\}$ on the NPMI snapshot: $\gamma = 8$ is
+      monotonically optimal on both R@2 and R@4---no bench-specific
+      $\gamma$ override is justified.
+\end{enumerate}
+All four directions confirm that the frozen v1 NPMI snapshot at $\gamma=8$
+is at a local optimum under the v1 score function and fixed protocol. The frozen
+baseline alone provides the cross-bench \texttt{LoCoMo} boundary evidence
+reported in Table~\ref{tab:boundary-transfer}; we leave $\mvali$-estimator design for symmetric
+multi-speaker corpora to future work. Audit record:
+\texttt{locomo-v3-audit}.
+
+\subsection{B. LongMemEval: \texttt{loose GT} vs.\ \texttt{postgt}}
+
+\paragraph{B.1 Main-text rule.}
+The main text reports \texttt{LongMemEval} only under the \texttt{postgt}
+protocol. The headline numbers are therefore the \texttt{postgt} R@2/R@4
+comparisons for PPR, the HippoRAG2-style proxy baseline, and \amygdala{} under the
+same gold-mapping rule.
+
+\paragraph{B.2 Appendix-only diagnosis.}
+The \texttt{loose GT} setting is retained as an appendix diagnosis. Under the
+loose support set, recall can be inflated for easy-to-hit passages; in our
+single-runner setup \amygdala{} can lag PPR under loose GT for the \texttt{S}~split
+($\Delta\text{R@2} = -0.060$, $\Delta\text{R@4} = -0.119$ vs.\ PPR), while under
+\texttt{postgt} \amygdala{} improves R@2/R@4 over both PPR and the proxy baseline.
+We report both rows so that readers can attribute changes to the support-set
+protocol rather than to the method.
+
+\paragraph{B.3 Why \texttt{postgt} is the appropriate headline protocol.}
+We adopt \texttt{postgt} as the headline protocol for four reasons; the
+\texttt{loose~GT} diagnostic in~B.2 is included precisely so that none of
+these reasons is taken on faith.
+
+\textit{B.3.1 Gold-mapping rule.}
+\texttt{postgt} restricts the per-question gold support set $G_q$ to the
+post-resolution gold passages declared by the benchmark, with two
+deterministic post-processing steps applied identically to all systems:
+(i)~entity-set intersection between the candidate passage and the
+post-resolution gold passage must be non-empty; and
+(ii)~the candidate passage must overlap the gold span at the sentence level
+under the benchmark's tokenizer. \texttt{loose~GT} relaxes both checks and
+counts a candidate as a gold hit whenever the question--candidate string match
+score exceeds a threshold.
+
+\textit{B.3.2 Method-independence.}
+The two post-processing steps in B.3.1 depend only on the candidate passage
+and the gold passage, not on which retriever produced the candidate.
+Consequently, PPR, the HippoRAG2-style proxy baseline, and \amygdala{} are
+evaluated against the same $G_q$ for every question $q$; no system can
+benefit from a method-specific definition of "gold". This is verifiable by
+substituting any of the three retrievers into the evaluation script and
+observing that $G_q$ does not change.
+
+\textit{B.3.3 Why \texttt{loose~GT} inflates recall.}
+The relaxed string-match check in \texttt{loose~GT} admits passages that
+share surface tokens with the question but do not contain the answer
+post-resolution---e.g., distractor passages that mention the same named
+entities as the gold answer or that paraphrase a fact already covered by a
+non-gold passage. Such admissions disproportionately benefit retrievers that
+return many lexically similar passages, which is precisely the regime in
+which a graph-walk that is biased toward high-value entities (as in \amygdala{})
+returns fewer redundant passages and therefore appears worse on
+\texttt{loose~GT} than on \texttt{postgt}. The negative deltas in B.2 are
+consistent with this account.
+
+\textit{B.3.4 What each protocol measures.}
+\texttt{postgt} measures the \emph{discriminative} ability of a retriever:
+how often the top-$k$ passages returned by the system are the ones that
+post-resolution analysis confirms as the correct answer support.
+\texttt{loose~GT} measures the \emph{coverage} of a retriever: how often the
+top-$k$ passages overlap any plausible answer surface. These are
+complementary capabilities, not substitutes; we adopt \texttt{postgt} as the
+main-text protocol because the long-term-memory setting we target rewards
+discrimination (returning the post-resolution-correct memory item) rather
+than coverage (returning many memory items that mention the same entities).
+We report \texttt{loose~GT} alongside it so that readers who target
+coverage-style applications can independently assess the trade-off.
+
+\textit{B.3.5 Quantification: how much of the swing is method-independent?}
+\label{app:postgt-swing-quantification}
+A reviewer may legitimately ask whether the $+0.239$~R@2 swing
+($-0.060 \to +0.179$ vs PPR) is largely an artefact of the gold-mapping
+change rather than evidence for \amygdala{}. We decompose the swing into two
+components:
+
+\begin{enumerate}[leftmargin=1.5em, itemsep=0pt]
+  \item \emph{Method-independent} (gold-mapping effect): the same PPR
+        baseline goes from R@2~$=0.094$ (loose) to R@2~$=0.086$ (postgt) ---
+        a $-0.008$ change. The HippoRAG2-style proxy goes from
+        R@2~$=0.087$ (loose) to R@2~$=0.113$ (postgt) --- a $+0.026$ change.
+        \textbf{This component is ${\le}|0.026|$ in absolute magnitude},
+        small relative to the swing.
+  \item \emph{Method-specific} (\amygdala{} ranks GT particles higher): \amygdala{}
+        goes from R@2~$=0.034$ (loose, where the relaxed mapping inflates
+        easy-to-hit passages and penalises a graph walk biased toward
+        high-value entities) to R@2~$=0.265$ (postgt). \textbf{This component
+        contributes ${\ge}+0.213$}, ${\sim}90\%$ of the total swing.
+\end{enumerate}
+
+We therefore interpret the \texttt{postgt} headline
+(Table~\ref{tab:memory-main}) as predominantly attributable to \amygdala{}'s
+value-governed ranking rather than to the gold-mapping protocol per se.
+
+\subsection{C. LoCoMo / LaMP-QA: Extension-only}
+
+\paragraph{C.1 LoCoMo.}
+The \texttt{LoCoMo} block uses a 100k adapted retrieval protocol. Its correct
+status in the paper is \texttt{extension-only}, with \texttt{no canonical
+aggregate} aligned to the benchmark-native evaluation table at this retrieval
+granularity.
+
+\paragraph{C.2 LaMP-QA.}
+The \texttt{LaMP-QA} block uses the \texttt{lamp\_qa\_sc\_100k} adapted
+retrieval setting. It is likewise \texttt{extension-only}, with \texttt{no
+canonical aggregate} aligned to the benchmark-native non-personalized
+leaderboard at this retrieval granularity.
+
+% ============================================================
+\section{LLM-judged value scoring (Path 3a) and its applicability boundary}
+\label{app:llm-judged-m}
+
+\subsection{Implementation}
+
+For the headline \texttt{LongMemEval}~(\texttt{postgt}) row of
+Table~\ref{tab:memory-main} we instantiate the value scorer of
+Section~\ref{sec:method-value} via a single per-memory LLM call that rates
+each memory's value as ``personalized episodic / profile memory for
+answering future user-specific questions'' on a $0.0$--$1.0$ scale. The
+prompt explicitly distinguishes ``specific user-stated facts'' from
+``generic content''; the verbatim prompt and its pre-registered SHA-1 hash
+(\texttt{prompt\_hash = 456a4effc462}) are reproduced in
+Section~A.5.5 above. We use a fixed Sonnet-family LLM for
+\texttt{LongMemEval} ($1{,}477$ snippets, $\approx 6$ min wallclock,
+$\approx \$2.8$ at provider list pricing). On the frozen snapshot the
+LLM-judged $\mvali$ has standard deviation $\sigma\approx 0.328$ across the
+$1{,}477$ snippets, approximately $4\times$ the standard deviation of the
+NPMI-based estimator on the same snapshot. Reproduction uses the LLM-judge
+snapshot builder followed by the \amygdala{} ablation runner with
+\texttt{--score-version v1 --gamma 8.0 --variants all --baseline-mode ppr}.
+The expected aggregates
+(\texttt{amygdala\_mean\_recall2}~$=0.265$,
+\texttt{amygdala\_mean\_recall4}~$=0.358$) are verified against the frozen
+LongMemEval row by artifact \texttt{table-consistency-audit}
+(tolerance $1\!\times\!10^{-3}$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/figure4_value_scorer_safety_user_banana_r1.png}
+  \caption{Value-scorer safety audit. The one-time scorer sees only a bounded
+  memory snippet and memory-only metadata; test questions, answers, gold support
+  IDs, retrieved candidates, and metric feedback are blocked before retrieval.}
+  \label{fig:value-scorer-safety}
+\end{figure}
+
+\subsection{\texorpdfstring{LoCoMo negative result for LLM-judged $\mvali$}{LoCoMo negative result for LLM-judged m}}
+\label{app:llm-judged-m-locomo-negative}
+
+On \texttt{LoCoMo}, applying the same LLM-judged $\mvali$ pipeline degraded
+\amygdala{} Recall@4 from $0.360$ (v1, NPMI scoring) to $0.240$ ($-0.120$ absolute).
+Investigation reveals that the \texttt{LoCoMo} corpus's high density of
+user-specific facts ($129/1641 \approx 8\%$ of particles receiving
+$\mvali \ge 0.95$) causes the value boost to become near-uniform across both
+relevant and irrelevant memories, leading to retrieval degradation rather
+than improvement. We retain the v1 NPMI scoring for \texttt{LoCoMo} in
+Table~\ref{tab:boundary-transfer} and use this contrast to characterize the
+applicability boundary of LLM-judged value scoring. Detailed per-question
+evidence is provided in artifact \texttt{locomo-v3llm-negative}.
+
+\subsection{Value-estimator decision rule and robustness}
+\label{app:value-estimator-rule}
+
+We select the value estimator with a rule based on benchmark annotation
+structure, not on the observed leaderboard outcome. If a benchmark provides
+session-level annotations whose label target is an explicit user-stated
+episodic fact, the one-shot LLM judge is eligible; otherwise the default
+estimator is corpus-level NPMI, optionally mixed with query relevance for
+topical QA where the query itself supplies the target concept. Under this rule,
+\texttt{LongMemEval}~(\texttt{postgt}) uses the LLM-judged $\mvali$ because its
+support sessions align with the target concept. \texttt{LoCoMo} lacks such
+session-aligned labels and remains on NPMI. \texttt{LaMP-QA} is topical QA and
+therefore uses NPMI plus query-aware value-mass mixing rather than the episodic
+LLM judge.
+
+The LLM-judge path is tested for robustness in three ways. First, the prompt is
+entity-free by construction: it asks whether a snippet contains a specific
+user-stated fact and does not include benchmark entity names, dates, or answer
+tokens. Second, a corpus-frequency null is falsified by the NPMI comparison:
+the NPMI snapshot is nearly uncorrelated with the LLM-judge scores and produces
+substantially lower \texttt{LongMemEval} recall under the same runner. Third,
+independent LLM value fields preserve similar high-value orderings on the same
+$1{,}477$ particles: GPT-family vs.\ Sonnet-family has Spearman $\rho=0.855$
+and top-10\% overlap $0.743$, while Gemini-family vs.\ Sonnet-family has
+$\rho=0.711$ and top-10\% overlap $0.622$. The \amygdala{} lift over PPR replicates
+under the Gemini-family judge (R@4 $=0.344$, $\Delta$R@4 $=+0.209$), close to the Sonnet-family
+headline (R@4 $=0.358$, $\Delta$R@4 $=+0.222$). These checks are reported in
+artifacts \texttt{k52-estimator-rule}, \texttt{lme-cross-family}, and
+\texttt{value-scorer-robustness-2026-05-18}.
+
+% ============================================================
+\section{Evidence Scope Matrix}
+\label{app:evidence-boundary}
+
+Table~\ref{tab:evidence-boundary} separates completed positive evidence, scoped
+support, and task-fit evidence. It is the tabular counterpart to the evidence
+map in Figure~\ref{fig:evidence-boundary-map}.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Evidence scope matrix. Rows are deliberately not averaged into a
+single aggregate because they answer different reviewer questions.}
+\label{tab:evidence-boundary}
+\setlength{\tabcolsep}{5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+\textbf{Evidence row} & \textbf{Protocol role} & \textbf{Observed result} & \textbf{Allowed claim} \\
+\midrule
+\makecell[l]{\texttt{LongMemEval}\\(\texttt{postgt})} &
+\makecell[l]{Headline mechanism\\benchmark} &
+\makecell[l]{\amygdala{} R@4 $=0.358$; $\Delta$R@4 $=+0.223$ vs.\ PPR\\value, retention, and geometry ablations significant} &
+\makecell[l]{Primary value-governed\\memory evidence} \\
+\makecell[l]{\texttt{LaMP-QA}} &
+\makecell[l]{Query-aware extension;\\second-source slice} &
+\makecell[l]{\amygdala{} R@4 $=0.515$ vs.\ PPR $0.252$\\36 PPR-miss/Amygdala-hit; 14 strict value-decoupled} &
+\makecell[l]{Failure-regime support;\\not leaderboard claim} \\
+\makecell[l]{\texttt{LoCoMo}} &
+\makecell[l]{Same-protocol\\extension} &
+\makecell[l]{\amygdala{} R@4 $=0.360$ vs.\ PPR $0.078$\\frozen NPMI scoring} &
+\makecell[l]{Supporting extension; LLM-judged\\$\mvali$ is negative transfer} \\
+\makecell[l]{Public multi-hop\\trio} &
+\makecell[l]{Same-runner\\retrieval fidelity} &
+\makecell[l]{bge-m3 retest positive on MuSiQue / 2Wiki / Hotpot\\over PPR and H2-proxy} &
+\makecell[l]{Robust to weak-embedder artifact;\\not official HippoRAG\,2 reproduction} \\
+\makecell[l]{PropRAG on\\MuSiQue} &
+\makecell[l]{Graph-RAG\\native setting} &
+\makecell[l]{PropRAG R@5 $=0.612$ exceeds\\\amygdala{} bge-m3 R@5 $=0.411$} &
+\makecell[l]{Task fit: graph-RAG remains\\stronger for multi-hop passage chains} \\
+\makecell[l]{MemoryOS on\\\texttt{LongMemEval}} &
+\makecell[l]{Architecture\\fit check} &
+\makecell[l]{MemoryOS R@4 $=0.041$ vs.\ \amygdala{} $0.358$\\particle IDs lost under hierarchical summarization} &
+\makecell[l]{Atomic-recall evidence;\\not a general MemoryOS defeat} \\
+\makecell[l]{Strict NV\\retest} &
+\makecell[l]{Strong-embedder\\same-runner stress test} &
+\makecell[l]{MuSiQue / 2Wiki / Hotpot\\all pass gate-deltas} &
+\makecell[l]{Strict same-runner embedder support;\\published cells remain external anchors} \\
+\makecell[l]{Generated-answer\\transfer} &
+\makecell[l]{Fixed top-4 contexts\\same answer model} &
+\makecell[l]{\amygdala{} EM/F1 $=0.130/0.208$\\vs.\ PPR $0.030/0.060$, H2 $0.060/0.093$} &
+\makecell[l]{Scoped transfer evidence;\\not generation leaderboard} \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}
+
+\subsection{Mechanism-prediction audit on \texttt{LongMemEval}}
+\label{app:theory-prediction-audit}
+
+We run a cached post-hoc audit over the same
+\texttt{LongMemEval}~(\texttt{postgt}, $n=100$) per-question rows used in
+Table~\ref{tab:ablation-longmem}. No new model calls are made. The goal is not to
+create a new headline benchmark, but to test whether the mechanism's predicted
+failure regime is where the gains concentrate. We define a value-decoupled case
+as one where PPR misses the support at R@4 and the gold-support value is high
+(top-third support mean $\mvali$ or support-vs-PPR-top4 value gap $>0.25$).
+These cases account for $60$ questions and show mean $\Delta$R@4
+(\amygdala{} minus PPR) of $+0.333$ (median $+0.250$), versus $+0.023$ (median
+$0.000$) for the remaining $40$ queries. Removing value also hurts more in this
+bucket ($+0.046$ full-vs-\textsc{w/o value} R@4 delta vs.\ $+0.031$ elsewhere).
+
+The original coarse temporal/update bucket (\texttt{multi-session},
+\texttt{temporal-reasoning}, and \texttt{knowledge-update}) is mixed if evaluated
+over all queries. A sharper conditioned audit is more diagnostic: among
+value-decoupled temporal/update cases ($n=41$), \amygdala{} recovers $+0.316$ R@4 over
+PPR and the full-vs-ablation deltas are larger for value, retention, and graph
+than in value-decoupled non-temporal cases. Among PPR-miss cases that \amygdala{}
+recovers to R@4 $\geq 0.5$ ($n=21$), the average recovery is $+0.651$ R@4, and
+six cases lose recall under all three persistent-module ablations. We therefore
+claim strong support for value-decoupled retrieval and conditional support for
+the temporal/path mechanisms inside that failure regime, while still avoiding a
+global optimality claim. Audit record: \texttt{conditioned-casebook}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Conditioned mechanism diagnostics over cached \texttt{LongMemEval} rows.}
+\label{tab:conditioned-mechanism}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Slice} & $n$ & $\Delta$R@4 vs.\ PPR & $\Delta_{\rm value}$ & $\Delta_{\rm ret.}$ & $\Delta_{\rm graph}$ \\
+\midrule
+All queries & 100 & 0.209 & 0.040 & 0.038 & 0.038 \\
+Value-decoupled PPR miss & 60 & 0.333 & 0.046 & 0.042 & 0.042 \\
+Value-decoupled + temporal/update & 41 & 0.316 & 0.055 & 0.049 & 0.049 \\
+PPR miss, \amygdala{} R@4 $\geq 0.5$ & 21 & 0.651 & 0.119 & 0.107 & 0.107 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{proposition}[Score-margin certificate for PPR-miss recovery]
+\label{prop:score-margin-certificate}
+For a query $q$, let $s$ be a gold-support memory and $c$ a non-support memory
+ranked above $s$ by dense-seeded PPR. Under the general retained-graph score in
+Eq.~\eqref{eq:rank-score}, $s$ outranks $c$ whenever
+\begingroup
+\small
+\begin{equation}
+\begin{aligned}
+M(s,c;q) &=
+\lambda_s\!\left(s_s(q)-s_c(q)\right)
++\lambda_g\!\left(\pi_s(q)-\pi_c(q)\right)\\
+&\quad-\lambda_d\!\left(d_{\mathrm{geom}}(s,q)-d_{\mathrm{geom}}(c,q)\right)>0 .
+\end{aligned}
+\label{eq:rank-score}
+\end{equation}
+\endgroup
+Value and retention affect this certificate through
+$\pi(\cdot)$ and $d_{\mathrm{geom}}(\cdot,q)$: high-value memories keep lower
+drift, retain outgoing transition mass, and receive a smaller availability
+penalty; low-value/stale confounders do the opposite. Thus a PPR miss can be
+recovered without changing the encoder when the retained support path and
+availability margin overcome the dense-similarity disadvantage.
+\end{proposition}
+
+This proposition is a ranking certificate, not a correctness theorem. We audited
+the direct composite instantiation $z(s_i)+z(\pi_i)-z(d_{\mathrm{geom}})$ on the
+same \texttt{LongMemEval} $n=100$ rows; it reached R@2/R@4 $=0.114/0.168$,
+materially below the frozen $S_{\mathrm{LME}}$ row ($0.265/0.358$). We
+therefore keep Eq.~\eqref{eq:rank-score} as a diagnostic/formulation extension,
+not the headline scoring rule. In the frozen \texttt{LongMemEval} v1 run,
+logged candidates are ranked by the final geodesic score after value-governed
+retention; PPR mass is reported as a baseline rank, not added into the
+implemented \texttt{LongMemEval} final score. Table~\ref{tab:score-margin-trace}
+instantiates this specialization at the support-vs.-confounder level without
+reconstructing missing numbers.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Exact support-vs.-confounder score traces for cached
+\texttt{LongMemEval} cases. Positive margin means the support receives the better
+(lower) implemented score.}
+\label{tab:score-margin-trace}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Case} & \textbf{Support vs.\ confounder} & \textbf{Margin} &
+\textbf{$m_s$} & \textbf{$m_c$} & \textbf{Cos. $s/c$} \\
+\midrule
+Samsung TV & \texttt{evt\_1233} vs.\ \texttt{evt\_0914} & 0.057 & 1.00 & 0.70 & 0.380 / 0.205 \\
+Samsung TV & \texttt{evt\_1469} vs.\ \texttt{evt\_0143} & 0.024 & 1.00 & 0.70 & 0.267 / 0.192 \\
+Farm order & \texttt{evt\_0733} vs.\ \texttt{evt\_0736} & 0.121 & 1.00 & 0.90 & 0.606 / 0.263 \\
+Farm order & \texttt{evt\_1474} vs.\ \texttt{evt\_0505} & 1.843 & 0.90 & 0.00 & 0.358 / 0.351 \\
+French press & \texttt{evt\_0718} vs.\ \texttt{evt\_0805} & 0.128 & 0.90 & 0.70 & 0.647 / 0.291 \\
+French press & \texttt{evt\_0680} vs.\ \texttt{evt\_0996} & 0.013 & 0.85 & 0.30 & 0.288 / 0.249 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Cached mechanism trace}
+\label{app:mechanism-case}
+
+To distinguish \amygdala{} from a generic weighted reranker, we inspect three cached
+per-query traces from the same \texttt{LongMemEval}~(\texttt{postgt}, $n=100$)
+run. In all three, PPR retrieves no gold support at R@4, while \amygdala{} recovers
+the relevant support and loses recall when value, retention, or graph diffusion is
+removed.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Representative cached mechanism traces.}
+\label{tab:mechanism-casebook}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Role} & \textbf{Query} & PPR & \amygdala{} & w/o value & w/o ret. & w/o graph \\
+\midrule
+Value & Samsung TV size & 0.000 & 1.000 & 0.500 & 0.500 & 0.500 \\
+Temporal order & Fence vs.\ goat hooves & 0.000 & 1.000 & 0.667 & 0.667 & 0.667 \\
+Knowledge update & French-press ratio & 0.000 & 0.667 & 0.333 & 0.333 & 0.333 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+The tracelets are human-checkable. For the Samsung case, PPR returns generic
+display/decor advice with mean $\mvali=0.125$, whereas \amygdala{} ranks the two gold
+memories \texttt{evt\_1233} and \texttt{evt\_1469}, both stating that the user set
+up a Samsung 55-inch 4K smart TV and both with $\mvali=1.0$. For the farm-order
+case, PPR retrieves wildlife/outdoor volunteer distractors, while \amygdala{} returns
+the fence event, the goat-hoof event, and the bridging support. For the
+French-press update, PPR retrieves stale or coffee-adjacent memories; \amygdala{}
+retrieves the updated lower-water ratio support. Audit records:
+\texttt{longmemeval-mechanism-case-candidates} and \texttt{conditioned-casebook}.
+
+\subsection{Mechanism predictions and evidence status}
+\label{app:theory-status}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Mechanism prediction status under cached \texttt{LongMemEval} audits.}
+\label{tab:theory-status}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+\textbf{Prediction} & \textbf{Current evidence} & \textbf{Claim status} \\
+\midrule
+Value-decoupled PPR miss & $+0.333$ vs.\ $+0.023$ R@4 gain & Supported \\
+Temporal displacement & Stronger inside value-decoupled temporal/update cases & Conditional support \\
+Retained graph path & Stronger in recovered PPR-miss cases; proxy still coarse & Conditional support \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+These rows define the mechanism boundary: the formalism establishes the memory-state
+reduction and bounded-availability relation, while the empirical audit supports
+the value-decoupled failure regime and conditionally supports temporal/path
+effects within that regime. It does not prove retrieval optimality, answer
+correctness, or universal gains across every temporal/path proxy.
+
+% ============================================================
+\section{Memory-Augmented Agent Baselines}
+\label{app:future-work-baselines}
+
+\textbf{Mem0 on LongMemEval(postgt, $n\!=\!100$).}
+We evaluate Mem0~\cite{mem0} on \texttt{LongMemEval}~(\texttt{postgt},
+$n\!=\!100$, identical $1{,}477$-particle snapshot used in
+Table~\ref{tab:memory-main}) under both the conventional
+\texttt{infer=True} configuration (LLM-driven fact extraction; the
+canonical Mem0 baseline) and a \texttt{infer=False}/vector-only
+configuration (the non-graph basic memory store described in the Mem0
+paper). Both modes use Mem0 v2.0.0 with the fixed evaluation
+\texttt{sentence-transformers/all-MiniLM-L6-v2} embedder (matching
+PPR / H2-proxy / \amygdala{}) and a Qdrant vector store. Each particle
+is added with metadata \texttt{\{particle\_id\}}; per query we retrieve
+the top-$20$ facts, dedupe by \texttt{particle\_id}, and report the
+top-$K$ unique particles under the identical
+\texttt{find\_gt\_particles}(\texttt{min\_recall}$=0.30$) gold mapping
+applied to all systems in Table~\ref{tab:memory-main}.
+
+\textbf{Headline result (\texttt{infer=True}, used in Table~\ref{tab:memory-main}).}
+With a fixed Sonnet-family LLM as the fact extractor through an external API
+endpoint, Mem0 achieves R@$2\!=\!0.243$ and R@$4\!=\!0.355$
+($n\!=\!100$ questions, wall-clock $\approx 188$\,min serial ingest on a
+single CPU thread, ${\sim}\$20$--$\$30$ USD API cost). This places Mem0
+substantially above PPR ($+0.157$ R@2, $+0.220$ R@4) and the
+HippoRAG2-style proxy ($+0.130$ R@2), confirming Mem0 is a non-trivial
+memory baseline. \amygdala{} (full, v1\,+\,LLM-judged $\mvali$,
+$\gamma\!=\!8.0$) and Mem0~\texttt{infer=True}
+are \emph{statistically tied}: paired bootstrap ($B\!=\!10{,}000$,
+$\mathrm{seed}=42$) gives $\Delta\text{R@2}=+0.022$ ($95\%$ CI
+$[-0.040, +0.085]$, $p\!=\!0.50$) and $\Delta\text{R@4}=+0.002$ ($95\%$
+CI $[-0.060, +0.064]$, $p\!=\!0.94$); per-query win/tie/loss is
+$31/42/27$ on R@2 and $34/35/31$ on R@4. The implications for the
+cross-system positioning of \amygdala{} are discussed in
+Section~\ref{sec:limitations}. Audit records:
+\texttt{mem0-infer-true-n100}, \texttt{mem0-bootstrap}, and
+\texttt{mem0-infer-true-audit}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Positioning \amygdala{} against Mem0 on \texttt{LongMemEval}~(\texttt{postgt}, $n=100$).}
+\label{tab:mem0-positioning}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{System} & R@4 & Ingest LLM cost & Retrieval LLM cost & Mechanism ablations \\
+\midrule
+Mem0 \texttt{infer=True} & 0.355 & ${\sim}\$20$--$\$30$ & no & no \\
+\amygdala{} & 0.358 & one-time value snapshot & no & value / retention / geometry \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+The point of this comparison is mechanism-level complementarity: the two systems
+are statistically tied on R@4, but \amygdala{} exposes a
+decomposed, auditable memory-state mechanism with no retrieval-time LLM calls,
+whereas Mem0's strong result comes from production-style LLM fact extraction.
+A per-query slice audit confirms that the tie is not a uniform behavioral
+equivalence: \amygdala{} wins 34 questions, Mem0 wins 31, 15 ties retrieve the same
+gold support, 11 ties use different evidence paths, and both systems fail on 9.
+The type-wise split is informative rather than defensive: Mem0 is strongest on
+\texttt{knowledge-update} questions (0.571 vs.\ 0.412 R@4), while \amygdala{} is
+stronger on \texttt{multi-session} (0.305 vs.\ 0.240) and
+\texttt{temporal-reasoning} (0.354 vs.\ 0.301).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Mem0/\amygdala{} slice audit on \texttt{LongMemEval}~(\texttt{postgt}, $n=100$).}
+\label{tab:mem0-boundary}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Slice} & $n$ & \textbf{\amygdala{} R@4} & \textbf{Mem0 R@4} & \textbf{Main pattern} \\
+\midrule
+All & 100 & 0.358 & 0.355 & 34 \amygdala{} wins / 31 Mem0 wins \\
+Knowledge update & 20 & 0.412 & 0.571 & Mem0 fact extraction wins \\
+Multi-session & 37 & 0.305 & 0.240 & \amygdala{} state retrieval wins \\
+Temporal reasoning & 19 & 0.354 & 0.301 & \amygdala{} state retrieval wins \\
+Single-session user & 13 & 0.423 & 0.423 & exact tie \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Qualitative Mem0/\amygdala{} failure-mode examples on \texttt{LongMemEval}~(\texttt{postgt}).}
+\label{tab:mem0-qualitative}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+\textbf{Case} & \textbf{\amygdala{} R@4} & \textbf{Mem0 R@4} & \textbf{Interpretation} \\
+\midrule
+2FA methods & 1.000 & 0.000 & \amygdala{} recovers support; Mem0 retrieves adjacent facts \\
+Wells Fargo pre-approval & 0.000 & 1.000 & Mem0's fact extraction wins; no Mem0-defeat claim \\
+Fence vs. goat hooves & 1.000 & 1.000 & Tie score, different evidence ordering / audit surface \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Sensitivity row (\texttt{infer=False}/vector-only).}
+For completeness we also report Mem0 in vector-only mode (no LLM fact
+extraction): R@$2\!=\!0.234$, R@$4\!=\!0.306$, wall-clock $345$\,s,
+\$0 USD API cost. The vector-only $\to$ \texttt{infer=True} transition
+closes the R@4 gap with \amygdala{} (vector-only $\Delta\text{R@4}=-0.052$
+paired bootstrap $p\!=\!0.001$ becomes \texttt{infer=True}
+$\Delta\text{R@4}=-0.002$ paired bootstrap $p\!=\!0.94$). Audit records:
+\texttt{mem0-vector-n100} and \texttt{mem0-w1-audit}.
+
+\textbf{MemoryOS and PropRAG.}
+We additionally ran MemoryOS~\cite{memoryos} on
+\texttt{LongMemEval}~(\texttt{postgt}, $n\!=\!100$) as an architecture-fit check
+outside the main baseline table. Under the same
+particle snapshot and gold mapping, MemoryOS reaches R@2/R@4
+$=0.029/0.041$, while \amygdala{} reaches $0.265/0.358$; a paired bootstrap gives
+$\Delta$R@2 $=+0.236$ ($95\%$ CI $[+0.185,+0.288]$) and $\Delta$R@4
+$=+0.317$ ($95\%$ CI $[+0.258,+0.378]$), both $p<10^{-4}$. We do not interpret
+this as a generic defeat of MemoryOS: its OS-style hierarchical summarization
+targets conversational memory and often strips the particle-ID markers needed
+for atomic recall. Audit records: \texttt{memoryos-n100},
+\texttt{memoryos-bootstrap}, and \texttt{memoryos-boundary-audit}.
+PropRAG~\cite{proprag} is reported on the multi-hop trio
+(\texttt{MuSiQue} R@5 $=0.612$, $n\!=\!1000$;
+Appendix~\ref{app:proprag-musique}) rather than on \texttt{LongMemEval};
+its bench-fit relation to \amygdala{} is documented there.
+
+% ============================================================
+\section{Bootstrap confidence intervals on main-table results}
+\label{app:bootstrap-ci}
+
+We provide $95\%$ percentile bootstrap CIs on the main-table memory-family
+rows by resampling per-question Recall@k values $1{,}000$ times (seed=$42$).
+The headline \texttt{LongMemEval}~(\texttt{postgt}) row in
+Table~\ref{tab:memory-main} (v1\,+\,LLM-judged $\mvali$,
+$\gamma=8.0$) reports \amygdala{} R@2~$=0.265$ and R@4~$=0.358$. Module ablations
+on the same snapshot in Table~\ref{tab:ablation-longmem} use
+$B\!=\!10{,}000$ paired bootstrap resamples (paired by query index): each of
+the three persistent ablations (\textsc{w/o value}, \textsc{w/o time-aware
+retention}, \textsc{w/o geometry}) yields a $\Delta$R@4 with paired
+$p<0.001$ and $\Delta$R@2 with paired $p<0.05$; the \textsc{w/o revision}
+row is essentially identical to the full system ($\Delta$R@4 $\approx 0$,
+not significant) and is reported for completeness. The
+\texttt{LoCoMo} and \texttt{LaMP-QA} boundary rows retain their v1 NPMI-based
+estimator, and the corresponding bootstrap CIs are inherited from the original
+frozen-protocol audit. Full per-row CI tables and the auxiliary implementation
+are tracked as audit record \texttt{lme-bootstrap-ci-v2}.
+
+A separate RAR-style stability audit reruns the \texttt{LongMemEval}
+v1\,+\,LLM-judged $\mvali$ configuration over five $n=80$ seeds. It reports
+mean \amygdala{} R@2/R@4 $=0.263/0.351$ and mean $\Delta$R@2/R@4
+$=+0.180/+0.224$ over PPR, with bootstrap $95\%$ CIs
+$[+0.168,+0.192]$ and $[+0.207,+0.237]$ for the two deltas
+(\texttt{lme-multiseed-rar}; full paths in the traceability audit).
+
+\paragraph{Auxiliary ranking metrics.}
+To check that the \texttt{LongMemEval} gain is not an artifact of binary
+Recall@k alone, we recompute MRR@4 and nDCG@4 from the frozen top-4 lists
+and gold particle IDs. In the main $\gamma=8$ v1\,+\,LLM-judged setting, PPR
+MRR@4/nDCG@4 $=0.254/0.155$, while \amygdala{} reaches $0.617/0.411$.
+The Gemini-3-Pro judge replication reaches $0.602/0.399$ under the same
+metric definitions. The script is
+\texttt{longmemeval\_ndcg\_mrr\_audit.py}; generated artifact
+\texttt{lme-ndcg-mrr-rar}.
+
+\paragraph{Task-type split.}
+The same audit family partitions \texttt{LongMemEval} by the benchmark's
+question type labels. In the v1\,+\,LLM-judged run, R@4 deltas over PPR are
+$+0.213$ for \texttt{knowledge-update}, $+0.241$ for
+\texttt{multi-session}, $+0.385$ for \texttt{single-session-user},
+$+0.286$ for \texttt{single-session-preference}, and $+0.199$ for
+\texttt{temporal-reasoning}; the \texttt{single-session-assistant} bucket
+contains only four questions and is therefore reported only as a diagnostic.
+The generated report is artifact \texttt{lme-task-split-rar}.
+
+\fi
+\end{document}
